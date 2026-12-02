@@ -17,7 +17,6 @@ const { path = '/' } = Astro.props;
 const nav = [
   ...RUBRIK.map((r) => ({ href: urlRubrik(r.slug), label: r.label, rubrik: r.slug })),
   { href: '/artikel/', label: 'Arsip', rubrik: undefined },
-  { href: '/cari/', label: 'Cari', rubrik: undefined },
   { href: '/tentang/', label: 'Tentang', rubrik: undefined },
 ];
 
@@ -45,6 +44,17 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
         }
       </ul>
     </nav>
+
+    <form class="header-cari" action="/cari/" method="get" role="search">
+      <input
+        class="header-cari-input"
+        type="search"
+        name="q"
+        placeholder="Cari artikel…"
+        aria-label="Cari artikel di Pediaversal"
+      />
+      <button class="header-cari-tombol" type="submit">Cari</button>
+    </form>
   </div>
 </header>
 
@@ -107,12 +117,68 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
     color: var(--aksen);
   }
 
-  @media (max-width: 860px) {
+  .header-cari {
+    display: flex;
+    align-items: stretch;
+    border: var(--garis);
+    background-color: var(--dasar);
+    flex-shrink: 0;
+  }
+
+  .header-cari:focus-within {
+    border-color: var(--teks);
+  }
+
+  .header-cari-input {
+    width: 170px;
+    border: 0;
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--teks);
+    font-family: var(--font-mono);
+    font-size: 13px;
+    padding: 6px 10px;
+    min-width: 0;
+  }
+
+  .header-cari-input::placeholder {
+    color: var(--abu);
+  }
+
+  .header-cari-input:focus {
+    outline: none;
+  }
+
+  .header-cari-tombol {
+    border: 0;
+    border-left: var(--garis);
+    border-radius: 0;
+    background-color: transparent;
+    color: var(--teks);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    padding: 6px 12px;
+    cursor: pointer;
+    transition: background-color var(--transisi), color var(--transisi);
+  }
+
+  .header-cari-tombol:hover {
+    background-color: var(--teks);
+    color: var(--dasar);
+  }
+
+  @media (max-width: 980px) {
     .header-dalam {
-      flex-direction: column;
-      align-items: flex-start;
+      flex-wrap: wrap;
       gap: var(--s3);
       padding-block: var(--s3);
+    }
+
+    .nav {
+      order: 3;
+      width: 100%;
     }
 
     .nav-daftar {
@@ -121,6 +187,23 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
 
     .nav-tautan {
       font-size: 14px;
+    }
+
+    .header-cari {
+      order: 2;
+      margin-left: auto;
+    }
+  }
+
+  @media (max-width: 540px) {
+    .header-cari {
+      width: 100%;
+      margin-left: 0;
+    }
+
+    .header-cari-input {
+      flex: 1;
+      width: auto;
     }
   }
 </style>

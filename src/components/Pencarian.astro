@@ -37,7 +37,8 @@ const { kueri = '' } = Astro.props;
   const wadah = document.querySelector<HTMLElement>('[data-pencarian]');
   const target = document.getElementById('pagefind-ui');
   const pesanDev = wadah?.querySelector<HTMLElement>('.pencarian-dev');
-  const kueriAwal = target?.dataset.kueri ?? '';
+  const kueriUrl = new URLSearchParams(window.location.search).get('q') ?? '';
+  const kueriAwal = kueriUrl || (target?.dataset.kueri ?? '');
 
   const muat = async () => {
     // Aset Pagefind hanya ada setelah `astro build && pagefind --site dist`.
