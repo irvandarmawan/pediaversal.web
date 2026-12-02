@@ -1,0 +1,37 @@
+# Header Cloudflare Pages. Ikut ter-copy ke dist/ saat build.
+# Semua aturan yang cocok digabung (bukan saling menimpa).
+
+/*
+  X-Content-Type-Options: nosniff
+  Referrer-Policy: strict-origin-when-cross-origin
+  X-Frame-Options: SAMEORIGIN
+  Permissions-Policy: geolocation=(), microphone=(), camera=(), interest-cohort=()
+
+# Aset ber-hash (CSS, JS, dan @fontsource): aman di-cache 1 tahun
+/_astro/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Indeks pencarian Pagefind
+/pagefind/*
+  Cache-Control: public, max-age=86400
+
+# Aset statis di public/
+/favicon.svg
+  Cache-Control: public, max-age=604800
+
+# Endpoint AI & feed: pastikan UTF-8 bersih dan cepat segar saat ada artikel baru
+/llms.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/llms-full.txt
+  Content-Type: text/plain; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+/rss.xml
+  Content-Type: application/rss+xml; charset=utf-8
+  Cache-Control: public, max-age=3600
+
+# Halaman pencarian internal tidak perlu masuk indeks mesin pencari
+/cari/*
+  X-Robots-Tag: noindex, follow
