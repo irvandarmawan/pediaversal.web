@@ -1,0 +1,14 @@
+{
+  // Project ini disajikan sebagai Cloudflare Worker + Static Assets (bukan Pages).
+  // Hasil `npm run build` (dist/) diunggah apa adanya; tidak ada fungsi Worker.
+  "name": "pediaversal-web",
+  "compatibility_date": "2026-11-11",
+  "assets": {
+    "directory": "./dist",
+    // URL tanpa garis miring di akhir diarahkan ke versi ber garis miring,
+    // sejalan dengan `trailingSlash: 'always'` di astro.config.mjs.
+    "html_handling": "auto-trailing-slash",
+    // Permintaan yang tidak cocok disajikan dist/404.html dengan status 404.
+    "not_found_handling": "404-page"
+  }
+}

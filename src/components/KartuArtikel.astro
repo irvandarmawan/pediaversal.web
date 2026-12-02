@@ -1,0 +1,178 @@
+---
+// KartuArtikel — kartu artikel minimalis.
+// docs/03-desain.md §6: "Bukan kotak. Baris dipisah hairline (atas + bawah), padding vertikal --s5."
+// Metadata memakai JetBrains Mono: rubrik, tanggal, waktu baca.
+// Nomor/tanggal di kolom kiri mono, judul + deskripsi di kanan; di mobile bertumpuk (§5).
+import { formatHari, formatBulanTahun, keIso, formatTanggal } from '../lib/tanggal';
+import { labelRubrik } from '../config/rubrik';
+import { hitungKata, hitungMenitBaca } from '../lib/teks';
+import { urlArtikel, urlRubrik } from '../lib/url';
+import type { Artikel } from '../lib/artikel';
+
+interface Props {
+  artikel: Artikel;
+  /** "baris" (default, untuk daftar) atau "ringkas" (tanpa tanggal besar kiri). */
+  varian?: 'baris' | 'ringkas';
+  /** Heading level judul kartu. Default 2 (beranda/arsip). Pakai 3 di dalam section. */
+  tingkatJudul?: 2 | 3;
+}
+
+const { artikel, varian = 'baris', tingkatJudul = 2 } = Astro.props;
+const { judul, deskripsi, tanggalTerbit, rubrik, tag } = artikel.data;
+const href = urlArtikel(artikel.id);
+const menit = hitungMenitBaca(hitungKata(artikel.body ?? ''));
+const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
+---
+
+<article class:list={['kartu', `kartu--${varian}`]}>
+  <div class="kartu-tanggal" aria-hidden="true">
+    <span class="hari">{formatHari(tanggalTerbit)}</span>
+    <span class="bulan">{formatBulanTahun(tanggalTerbit)}</span>
+  </div>
+
+  <div class="kartu-isi">
+    <p class="kartu-meta">
+      <a class="kartu-rubrik" href={urlRubrik(rubrik)}>{labelRubrik(rubrik)}</a>
+      <span class="pemisah">·</span>
+      <time datetime={keIso(tanggalTerbit)}>{formatTanggal(tanggalTerbit)}</time>
+      <span class="pemisah">·</span>
+      <span>{menit} menit baca</span>
+    </p>
+
+    <Judul class="kartu-judul">
+      <a href={href}>{judul}</a>
+    </Judul>
+
+    <p class="kartu-deskripsi">{deskripsi}</p>
+
+    <ul class="kartu-tag" aria-label="Tag artikel">
+      {tag.map((t) => <li>#{t}</li>)}
+    </ul>
+  </div>
+</article>
+
+<style>
+  .kartu {
+    display: grid;
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: var(--s5);
+    border-top: var(--garis);
+    border-bottom: var(--garis);
+    padding-block: var(--s5);
+  }
+
+  .kartu + .kartu {
+    border-top: 0;
+  }
+
+  .kartu-tanggal {
+    display: flex;
+    flex-direction: column;
+    font-family: var(--font-mono);
+    color: var(--abu);
+    line-height: 1.2;
+  }
+
+  .kartu-tanggal .hari {
+    font-size: 24px;
+    font-weight: 400;
+    color: var(--teks);
+  }
+
+  .kartu-tanggal .bulan {
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+
+  .kartu-isi {
+    min-width: 0;
+  }
+
+  .kartu-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: baseline;
+    gap: var(--s2);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+    margin-bottom: var(--s2);
+  }
+
+  .kartu-rubrik {
+    color: var(--aksen);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  .kartu-rubrik:hover {
+    border-bottom-color: var(--aksen);
+  }
+
+  .kartu-judul {
+    font-size: var(--t-h3);
+    letter-spacing: var(--ls-judul);
+    margin-bottom: var(--s2);
+  }
+
+  .kartu-judul a {
+    color: var(--teks);
+    text-decoration: none;
+  }
+
+  .kartu-judul a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  .kartu-deskripsi {
+    color: var(--abu);
+    max-width: 62ch;
+  }
+
+  .kartu-tag {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s3);
+    margin-top: var(--s3);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: 0.04em;
+    color: var(--abu);
+  }
+
+  .kartu-tag :global(li) {
+    list-style: none;
+  }
+
+  .kartu--ringkas {
+    grid-template-columns: minmax(0, 1fr);
+    padding-block: var(--s4);
+  }
+
+  .kartu--ringkas .kartu-tanggal {
+    display: none;
+  }
+
+  @media (max-width: 600px) {
+    .kartu {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s2);
+    }
+
+    .kartu-tanggal {
+      flex-direction: row;
+      align-items: baseline;
+      gap: var(--s2);
+    }
+
+    .kartu-tanggal .hari {
+      font-size: var(--t-mono);
+      color: var(--abu);
+    }
+  }
+</style>

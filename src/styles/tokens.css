@@ -1,0 +1,73 @@
+/* ==========================================================================
+   tokens.css — SATU-SATUNYA sumber warna, font, dan spasi.
+   Sumber kebenaran: docs/03-desain.md.
+
+   Aturan: jangan menulis nilai warna di komponen atau global.css.
+   Mengganti aksen = ubah satu baris `--aksen` di bawah ini.
+   Setelah mengganti aksen, periksa kontras ≥ 4.5:1 di atas putih;
+   aksen yang gagal ditolak untuk tautan.
+   ========================================================================== */
+
+:root {
+  /* --- Warna (palet terang) -------------------------------------------------
+     --dasar     #ffffff  latar seluruh situs
+     --teks      #0a0a0a  judul, body, tautan nav              (19.9:1 di putih)
+     --abu       #6b6b6b  metadata, label, deskripsi sekunder  (5.3:1  di putih)
+     --aksen     #0052ff  tautan, penanda rubrik, fokus        (5.5:1  di putih) [BELUM FINAL]
+     --hairline           semua pemisah 1px
+     --permukaan #f6f6f6  latar blok kode, catatan, kotak sumber
+     --galat     #a30000  pesan galat                                 (7.5:1 di putih)
+     -------------------------------------------------------------------------- */
+  --dasar: #ffffff;
+  --teks: #0a0a0a;
+  --abu: #6b6b6b;
+  --aksen: #0052ff; /* [BELUM FINAL] — docs/00-brief.md §7 butir 2 */
+  --hairline: rgba(10, 10, 10, 0.14);
+  --permukaan: #f6f6f6;
+  --galat: #a30000;
+
+  /* Turunan yang diizinkan. */
+  --teks-redup: color-mix(in srgb, var(--teks) 62%, var(--dasar));
+  --aksen-hover: color-mix(in srgb, var(--aksen) 82%, var(--teks));
+
+  /* --- Tipografi ------------------------------------------------------------ */
+  --font-inter: 'Inter', ui-sans-serif, system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+
+  --t-h1: clamp(32px, 4.2vw, 52px);
+  --t-h2: clamp(24px, 2.6vw, 32px);
+  --t-h3: clamp(19px, 1.8vw, 22px);
+  --t-lead: clamp(18px, 1.8vw, 21px);
+  --t-body: 17px;
+  --t-mono: 13px;
+  --t-label: 11px; /* mono, kapital, letter-spacing .12em */
+
+  --lh-judul: 1.15;
+  --lh-body: 1.7;
+  --ls-judul: -0.02em;
+  --ls-label: 0.12em;
+
+  /* Lebar baca. */
+  --lebar-isi: 68ch;
+  --lebar-meta: 220px;
+  --lebar-wadah: 1200px;
+  --pad-wadah: clamp(20px, 5vw, 56px);
+
+  /* --- Spasi (skala 4px) ---------------------------------------------------- */
+  --s1: 4px;
+  --s2: 8px;
+  --s3: 12px;
+  --s4: 16px;
+  --s5: 24px;
+  --s6: 32px;
+  --s7: 48px;
+  --s8: 64px;
+  --s9: 96px;
+  --s10: 128px;
+
+  /* --- Garis & umpan balik --------------------------------------------------- */
+  --garis: 1px solid var(--hairline);
+  --radius: 0px; /* Tidak boleh diubah. Sudut selalu 0px. */
+  --transisi: 120ms ease-out;
+  --tinggi-header: 72px;
+}

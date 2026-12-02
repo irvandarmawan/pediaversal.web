@@ -1,0 +1,59 @@
+---
+judul: Apa Itu Content Layer di Astro dan Kapan Dipakai
+deskripsi: Content Layer memisahkan sumber data dari cara merender. Penjelasan konsep, perbandingan loader, dan kapan memakainya di proyek kecil.
+tanggalTerbit: 2026-12-05
+rubrik: catatan
+tag: [astro, content-layer, konsep, bsng]
+penulis: Pediaversal
+sumber:
+  - tautan: https://docs.astro.build/en/guides/content-collections/#the-content-layer
+    label: Astro Docs — The Content Layer
+  - tautan: https://docs.astro.build/en/reference/content-loader-reference/
+    label: Astro Docs — Content Loader Reference
+bahasBsng: true
+bantuanAI: true
+---
+
+Content Layer adalah lapisan di Astro 5 yang bertugas mengambil konten dari sebuah sumber, menormalkannya menjadi entri berid, lalu menyerahkannya ke halaman lewat `getCollection()`. Sebelum lapisan ini ada, koleksi hanya bisa berasal dari folder lokal. Sekarang sumbernya bisa file, API, atau basis data, dengan antarmuka query yang sama. Bagi blog statis biasa, lapisan ini terasa seperti detail internal — sampai jumlah sumber bertambah.
+
+## Masalah yang dijawab
+
+Pada Astro 4, koleksi konten terikat pada folder di dalam proyek. Begitu data berasal dari tempat lain — dokumen di CMS, arsip di layanan pihak ketiga — pengambilan data harus ditulis sendiri di setiap halaman. Akibatnya validasi skema hanya berlaku untuk sebagian konten, dan tipe TypeScript tidak lagi mencerminkan data yang sebenarnya.
+
+Content Layer memindahkan pekerjaan itu ke satu tempat: loader. Loader bertanggung jawab mengambil data mentah dan mengubahnya menjadi bentuk yang dikenali Astro; skema Zod bertanggung jawab menolak data yang tidak sesuai. Halaman tidak perlu tahu asal datanya.
+
+### Tiga jenis loader
+
+| Loader | Sumber | Cocok untuk |
+| :--- | :--- | :--- |
+| `glob()` | File lokal (`.md`, `.mdx`, `.json`, `.yaml`) | Blog, dokumentasi, arsip yang hidup di repo |
+| Loader kustom | API, CMS, basis data | Konten yang diedit di luar repo |
+| Loader bawaan pihak ketiga | Layanan berbayar atau CMS khusus | Proyek yang sudah memakai layanan itu |
+
+Untuk situs seperti Pediaversal — satu penulis, konten berupa file, riwayat Git sebagai catatan revisi — `glob()` sudah cukup. Menambah lapisan di luar kebutuhan hanya menambah tempat yang bisa gagal.
+
+## Kapan memakai, kapan tidak
+
+Tiga tanda bahwa Content Layer layak dipakai di luar pola dasar:
+
+1. Ada lebih dari satu sumber konten yang harus tampil dengan antarmuka query sama.
+2. Validasi skema ingin tetap berlaku walau isi diedit dari luar repo.
+3. Data perlu diambil ulang sebagian tanpa membangun ulang seluruh situs saat pengembangan.
+
+Tiga tanda bahwa lapisan ini belum perlu:
+
+1. Semua konten berupa file di repo yang sama dan tidak akan pindah.
+2. Tidak ada rencana memakai CMS dalam waktu dekat.
+3. Tim beranggapan bahwa setiap abstraksi harus diisi segera.
+
+## Yang perlu diingat soal biaya
+
+Loader berjalan saat build. Artinya, setiap pengambilan data lewat jaringan menambah waktu build dan titik gagal. Untuk sumber jarak jauh, cache dan penanganan galat bukan kemewahan: build yang gagal karena satu permintaan jaringan yang putus adalah gangguan yang tidak perlu.
+
+Konsekuensi kedua: sidik data. Astro menyimpan hasil loader di direktori cache. Bila data berubah di luar jadwal build, halaman baru berubah setelah build berikutnya. Itu perilaku yang benar untuk situs statis, tetapi harus dipahami sebelum menulis alur editorial.
+
+## Kaitan dengan BSNG.
+
+Brand BSNG. berada di bawah Pediaversal dan memakai stack yang sama. Pada situs dengan beberapa permukaan seperti itu, satu skema konten bersama mencegah penulisan ulang aturan di tempat berbeda. Pemisahan visual tetap berlaku: Pediaversal terang dengan aksen biru, BSNG. gelap dengan aksen merahnya sendiri. Yang dibagi hanya disiplin teknis, bukan palet.
+
+Untuk langkah teknis pemasangan loader `glob`, lihat [Cara Memasang Astro Content Collections dari Nol](/artikel/2026-12-01-astro-content-collections/). Konteks rilis terbaru ada di [Astro 5.7 Rilis dengan Router Server Lebih Ringkas](/artikel/2026-12-04-astro-5-7-rilis/).

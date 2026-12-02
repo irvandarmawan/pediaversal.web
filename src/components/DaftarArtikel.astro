@@ -1,0 +1,36 @@
+---
+// DaftarArtikel — daftar baris artikel dipisah hairline (bukan grid kartu).
+// docs/03-desain.md §5: "Beranda/arsip: daftar baris dipisah hairline".
+import KartuArtikel from './KartuArtikel.astro';
+import type { Artikel } from '../lib/artikel';
+
+interface Props {
+  artikel: Artikel[];
+  varian?: 'baris' | 'ringkas';
+  pesanKosong?: string;
+  tingkatJudul?: 2 | 3;
+}
+
+const {
+  artikel,
+  varian = 'baris',
+  pesanKosong = 'Belum ada artikel di sini.',
+  tingkatJudul = 2,
+} = Astro.props;
+---
+
+{artikel.length > 0 ? (
+  <div class="daftar-artikel">
+    {artikel.map((a) => <KartuArtikel artikel={a} varian={varian} tingkatJudul={tingkatJudul} />)}
+  </div>
+) : (
+  <p class="kosong mono">{pesanKosong}</p>
+)}
+
+<style>
+  .kosong {
+    border-top: var(--garis);
+    border-bottom: var(--garis);
+    padding-block: var(--s6);
+  }
+</style>

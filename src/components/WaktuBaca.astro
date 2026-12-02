@@ -1,0 +1,29 @@
+---
+// WaktuBaca — penanda waktu baca, mono 11px kapital (docs/03-desain.md §3).
+import { hitungKata, hitungMenitBaca } from '../lib/teks';
+
+interface Props {
+  /** Body markdown/mdx artikel; kata dihitung setelah sintaks dibersihkan. */
+  body: string;
+  /** Tampilkan juga jumlah kata. Default: tidak. */
+  denganJumlahKata?: boolean;
+  class?: string;
+}
+
+const { body, denganJumlahKata = false, class: kelas } = Astro.props;
+const jumlahKata = hitungKata(body);
+const menit = hitungMenitBaca(jumlahKata);
+---
+
+<span class:list={['waktu-baca', kelas]}>{menit} menit baca{denganJumlahKata && <span class="jumlah"> · {jumlahKata} kata</span>}</span>
+
+<style>
+  .waktu-baca {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+    white-space: nowrap;
+  }
+</style>

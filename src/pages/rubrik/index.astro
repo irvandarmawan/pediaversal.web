@@ -1,0 +1,127 @@
+---
+// Daftar rubrik — /rubrik/  (docs/02-arsitektur.md §3)
+// Empat rubrik + jumlah artikel. Rubrik kosong tetap tampil.
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config/site';
+import { semuaRubrik } from '../../lib/artikel';
+import { urlRubrik } from '../../lib/url';
+
+const rubrik = await semuaRubrik();
+const judul = 'Rubrik';
+const deskripsi = `Empat rubrik ${SITE.nama}: berita terverifikasi, tutorial yang sudah dijalankan, catatan konsep, dan ulasan berpengujian.`;
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/rubrik/' }]}
+>
+  <section class="wadah halaman-kepala">
+    <p class="label-mono">Rubrik · {rubrik.length} bagian</p>
+    <h1 class="halaman-judul">{judul}</h1>
+    <p class="halaman-lead">
+      Setiap artikel masuk tepat satu rubrik. Nama rubrik bertanda usulan sampai dikunci pemilik
+      situs.
+    </p>
+  </section>
+
+  <section class="wadah" aria-label="Daftar rubrik">
+    <ul class="rubrik-daftar">
+      {
+        rubrik.map((r) => (
+          <li class="rubrik-item">
+            <a class="rubrik-tautan" href={urlRubrik(r.slug)}>
+              <span class="rubrik-kepala">
+                <span class="rubrik-label">{r.label}</span>
+                {!r.final && <span class="rubrik-tanda mono">[BELUM FINAL]</span>}
+              </span>
+              <span class="rubrik-deskripsi">{r.deskripsi}</span>
+              <span class="rubrik-kaki mono">
+                <span>{r.jumlah} artikel</span>
+                <span>{r.panjang}</span>
+              </span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s8) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .rubrik-daftar {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .rubrik-item {
+    border-bottom: var(--garis);
+  }
+
+  .rubrik-item:first-child {
+    border-top: var(--garis);
+  }
+
+  .rubrik-tautan {
+    display: grid;
+    gap: var(--s2);
+    padding-block: var(--s5);
+    text-decoration: none;
+    color: var(--teks);
+  }
+
+  .rubrik-tautan:hover .rubrik-label {
+    color: var(--aksen);
+  }
+
+  .rubrik-kepala {
+    display: flex;
+    align-items: baseline;
+    gap: var(--s3);
+  }
+
+  .rubrik-label {
+    font-family: var(--font-inter);
+    font-weight: 700;
+    font-size: var(--t-h3);
+    letter-spacing: -0.02em;
+  }
+
+  .rubrik-tanda {
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .rubrik-deskripsi {
+    color: var(--abu);
+    max-width: 65ch;
+  }
+
+  .rubrik-kaki {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+</style>

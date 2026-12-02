@@ -1,0 +1,290 @@
+---
+// Beranda — /  (docs/02-arsitektur.md §3)
+// Editorial minimalis: unggulan, pintasan rubrik, daftar artikel terbaru.
+// docs/03-desain.md §5: daftar baris dipisah hairline, bukan grid kartu.
+import Base from '../layouts/Base.astro';
+import DaftarArtikel from '../components/DaftarArtikel.astro';
+import PenandaRubrik from '../components/PenandaRubrik.astro';
+import { SITE } from '../config/site';
+import { artikelTerbaru, artikelUnggulan, daftarArtikel, semuaRubrik, semuaTag } from '../lib/artikel';
+import { formatTanggal, keIso } from '../lib/tanggal';
+import { hitungKata, hitungMenitBaca } from '../lib/teks';
+import { urlArtikel, urlRubrik, urlTag } from '../lib/url';
+
+const unggulan = await artikelUnggulan();
+const terbaru = await artikelTerbaru(9);
+const rubrik = await semuaRubrik();
+const tag = (await semuaTag()).slice(0, 12);
+
+// Unggulan tidak diulang di daftar artikel terbaru.
+const daftar = terbaru.filter((a) => a.id !== unggulan?.id);
+const totalArtikel = (await daftarArtikel()).length;
+
+const judulDokumen = `${SITE.nama} — berita, tutorial, catatan, dan ulasan berbahasa Indonesia`;
+---
+
+<Base
+  judul={SITE.nama}
+  judulPenuh={judulDokumen}
+  deskripsi={SITE.deskripsi}
+  tipe="website"
+>
+  <section class="wadah hero">
+    <p class="label-mono">Terbit teratur · {totalArtikel} artikel</p>
+    <h1 class="hero-judul">{SITE.nama}</h1>
+    <p class="hero-lead">{SITE.deskripsi}</p>
+    <p class="hero-catatan mono">
+      Setiap klaim faktual bertautan sumber. Koreksi ditulis terbuka.
+    </p>
+  </section>
+
+  {
+    unggulan && (
+      <section class="wadah bagian" aria-labelledby="judul-unggulan">
+        <h2 id="judul-unggulan" class="label-mono judul-bagian">Pilihan redaksi</h2>
+        <article class="unggulan">
+          <p class="unggulan-meta">
+            <PenandaRubrik rubrik={unggulan.data.rubrik} />
+            <time datetime={keIso(unggulan.data.tanggalTerbit)}>
+              {formatTanggal(unggulan.data.tanggalTerbit)}
+            </time>
+            <span aria-hidden="true">·</span>
+            <span>{hitungMenitBaca(hitungKata(unggulan.body ?? ''))} menit baca</span>
+          </p>
+          <h2 class="unggulan-judul">
+            <a href={urlArtikel(unggulan.id)}>{unggulan.data.judul}</a>
+          </h2>
+          <p class="unggulan-deskripsi">{unggulan.data.deskripsi}</p>
+          <a class="tombol" href={urlArtikel(unggulan.id)}>Baca artikel</a>
+        </article>
+      </section>
+    )
+  }
+
+  <section class="wadah bagian" aria-labelledby="judul-rubrik">
+    <div class="bagian-kepala">
+      <h3 id="judul-rubrik" class="label-mono judul-bagian">Rubrik</h3>
+      <a class="tautan-isi mono" href="/artikel/">Semua artikel →</a>
+    </div>
+    <ul class="rubrik-daftar">
+      {
+        rubrik.map((r) => (
+          <li class="rubrik-item">
+            <a href={urlRubrik(r.slug)} class="rubrik-tautan">
+              <span class="rubrik-label">{r.label}</span>
+              <span class="rubrik-jumlah mono">{r.jumlah} artikel</span>
+              <span class="rubrik-deskripsi">{r.deskripsi}</span>
+            </a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+
+  <section class="wadah bagian" aria-labelledby="judul-terbaru">
+    <div class="bagian-kepala">
+      <h2 id="judul-terbaru" class="label-mono judul-bagian">Terbaru</h2>
+      <a class="tautan-isi mono" href="/rss.xml">RSS →</a>
+    </div>
+    <DaftarArtikel artikel={daftar} pesanKosong="Belum ada artikel terbit." />
+  </section>
+
+  {
+    tag.length > 0 && (
+      <section class="wadah bagian" aria-labelledby="judul-tag">
+        <h2 id="judul-tag" class="label-mono judul-bagian">Tag</h2>
+        <ul class="tag-daftar">
+          {tag.map((t) => (
+            <li>
+              <a class="tag-tautan mono" href={urlTag(t.tag)}>
+                #{t.tag} <span class="tag-jumlah">{t.jumlah}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+
+  <section class="wadah bagian" aria-labelledby="judul-tentang-singkat">
+    <h2 id="judul-tentang-singkat" class="label-mono judul-bagian">Tentang</h2>
+    <p class="ringkas-teks">
+      {SITE.nama} menulis hal teknis dan faktual dengan bahasa yang bisa langsung dipakai: berita
+      yang diverifikasi, tutorial yang sudah dijalankan sampai selesai. Tidak ada klaim faktual tanpa
+      tautan asal.
+    </p>
+    <p class="ringkas-teks">
+      {SITE.catatanBsng} <a class="tautan-isi" href="/tentang/">Selengkapnya tentang {SITE.nama}</a>.
+    </p>
+  </section>
+</Base>
+
+<style>
+  .hero {
+    padding-block: var(--s8) var(--s9);
+    border-bottom: var(--garis);
+  }
+
+  .hero-judul {
+    margin-block: var(--s3) var(--s4);
+  }
+
+  .hero-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--teks);
+    max-width: 60ch;
+  }
+
+  .hero-catatan {
+    margin-top: var(--s4);
+  }
+
+  .bagian-kepala {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+    gap: var(--s4);
+    border-bottom: var(--garis);
+    padding-bottom: var(--s3);
+    margin-bottom: var(--s5);
+  }
+
+  .bagian-kepala .judul-bagian {
+    margin-bottom: 0;
+  }
+
+  .unggulan {
+    max-width: 60ch;
+  }
+
+  .unggulan-meta {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+    margin-bottom: var(--s3);
+  }
+
+  .unggulan-judul {
+    font-size: clamp(26px, 3vw, 38px);
+    margin-bottom: var(--s3);
+  }
+
+  .unggulan-judul a {
+    color: var(--teks);
+    text-decoration: none;
+  }
+
+  .unggulan-judul a:hover {
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.14em;
+  }
+
+  .unggulan-deskripsi {
+    color: var(--abu);
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    margin-bottom: var(--s5);
+  }
+
+  .rubrik-daftar {
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(220px, 1fr));
+    gap: 0;
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    border-top: var(--garis);
+  }
+
+  .rubrik-item {
+    border-bottom: var(--garis);
+    border-right: var(--garis);
+  }
+
+  .rubrik-item:first-child {
+    border-left: var(--garis);
+  }
+
+  .rubrik-tautan {
+    display: grid;
+    gap: var(--s2);
+    padding: var(--s5);
+    text-decoration: none;
+    color: var(--teks);
+    height: 100%;
+  }
+
+  .rubrik-tautan:hover {
+    background-color: var(--permukaan);
+  }
+
+  .rubrik-label {
+    font-family: var(--font-inter);
+    font-weight: 700;
+    font-size: var(--t-h3);
+    letter-spacing: -0.02em;
+  }
+
+  .rubrik-tautan:hover .rubrik-label {
+    color: var(--aksen);
+  }
+
+  .rubrik-deskripsi {
+    color: var(--abu);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .tag-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-tautan {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 1px;
+  }
+
+  .tag-tautan:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .tag-jumlah {
+    color: var(--abu);
+  }
+
+  .ringkas-teks {
+    max-width: 68ch;
+    color: var(--teks);
+  }
+
+  .ringkas-teks + .ringkas-teks {
+    margin-top: var(--s3);
+  }
+
+  @media (max-width: 700px) {
+    .rubrik-daftar {
+      grid-template-columns: minmax(0, 1fr);
+    }
+
+    .rubrik-item,
+    .rubrik-item:first-child {
+      border-left: var(--garis);
+    }
+  }
+</style>

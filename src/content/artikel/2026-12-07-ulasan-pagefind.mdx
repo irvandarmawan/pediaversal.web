@@ -1,0 +1,38 @@
+---
+judul: Ulasan Pagefind 1.3 untuk Pencarian Statis
+deskripsi: Uji Pagefind 1.3 pada situs statis kecil, dari kecepatan indeks sampai biaya JavaScript di peramban.
+tanggalTerbit: 2026-12-07
+rubrik: ulasan
+tag: [pagefind, pencarian, statis]
+penulis: Pediaversal
+sumber:
+  - tautan: https://pagefind.app/docs/
+    label: Pagefind — dokumentasi resmi
+  - tautan: https://github.com/Pagefind/pagefind/releases
+    label: GitHub — Pagefind releases
+bantuanAI: false
+---
+
+Pagefind 1.3 adalah pencarian statis yang membangun indeks dari HTML hasil build, lalu memuat potongan indeks sesuai kebutuhan di peramban. Pada uji singkat di situs ini, indeks untuk empat artikel selesai dibuat dalam waktu kurang dari satu detik setelah `astro build`, dan kotak pencarian memuat hasil tanpa permintaan tambahan ke server selain file indeks itu sendiri.
+
+## Metode pengujian
+
+Pengujian dijalankan satu kali pada versi 1.3.x dengan Node.js 22, satu mesin Linux, dan browser Chromium tanpa ekstensi. Yang diukur: waktu indeks, ukuran folder `dist/pagefind/`, kualitas hasil untuk lima kata kunci, dan respons kotak pencarian saat halaman `/cari/` dibuka.
+
+## Kelebihan
+
+- **Tanpa server.** Indeks berupa file statis, cocok dengan hosting aset seperti Cloudflare Workers Static Assets.
+- **Nol JavaScript di halaman biasa.** Skrip pencarian hanya dimuat di halaman pencarian, bukan di setiap artikel.
+- **Sintaks kutip tidak perlu dikonfigurasi.** Kata kunci dipotong dari HTML yang sudah dirender, termasuk teks di dalam blok kode.
+
+## Batasan yang harus diketahui
+
+- **Tanggal hasil tidak peka konteks.** Pagefind mencari teks, bukan makna. Artikel berbeda yang memakai istilah sama akan muncul berdampingan.
+- **Indeks harus dibangun ulang setiap build.** Pada `npm run dev`, kotak pencarian tidak punya data. Pesan "indeks dibangun saat build" wajib ditampilkan agar tidak terlihat seperti galat.
+- **Kustomisasi UI terbatas.** Penyesuaian tampilan dilakukan lewat variabel CSS. Untuk situs dengan aturan visual ketat — sudut 0px, tanpa bayangan — beberapa deklarasi bawaan perlu ditimpa eksplisit.
+
+## Kesimpulan
+
+Untuk situs statis dengan ratusan artikel, Pagefind 1.3 adalah pilihan yang tepat: murah, cepat, dan tanpa ketergantungan layanan pihak ketiga. Untuk situs yang membutuhkan pencarian semantik atau filter faset rumit, hasilnya akan terasa kurang — dan itu batas wajar sebuah indeks statis, bukan cacat.
+
+Catatan: pengujian ini belum mencakup lebih dari seratus artikel, sehingga angka waktu indeks tidak boleh digeneralisasi ke arsip besar.

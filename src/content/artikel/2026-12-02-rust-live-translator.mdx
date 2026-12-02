@@ -1,0 +1,99 @@
+---
+judul: "Arsitektur Rust Live Translator: Subtitle Realtime 100% Offline"
+deskripsi: "Membedah arsitektur penerjemah audio-ke-teks realtime berbasis Rust yang berjalan lokal tanpa internet, dari ring buffer hingga Silero VAD dan Whisper."
+tanggalTerbit: 2026-12-02
+rubrik: catatan
+tag: [rust, audio, offline-ai, whisper, stt]
+penulis: Pediaversal
+sumber:
+  - tautan: https://www.rust-lang.org/
+    label: Bahasa Pemrograman Rust — situs resmi
+  - tautan: https://github.com/snakers4/silero-vad
+    label: Silero VAD — repositori resmi
+  - tautan: https://github.com/ggerganov/whisper.cpp
+    label: whisper.cpp — inferensi Whisper lokal
+  - tautan: https://github.com/k2-fsa/sherpa-onnx
+    label: sherpa-onnx — runtime SenseVoice & Silero ONNX
+  - tautan: https://opennmt.net/CTranslate2/
+    label: CTranslate2 — mesin inferensi terjemahan terkuantisasi
+bantuanAI: true
+unggulan: true
+---
+
+Sebagian besar alat *live subtitle* dan penerjemah suara bergantung pada API cloud. Konsekuensinya jelas: butuh koneksi internet stabil, ada latensi jaringan, biaya kuota per menit, serta audio percakapan dikirim ke server pihak ketiga. **Rust Live Translator** mengambil pendekatan berbeda dengan menjalankan seluruh rantai pemrosesan — penangkapan audio, *resampling*, deteksi suara, *speech-to-text* (STT), hingga terjemahan — secara lokal di perangkat tanpa satu pun *dependency* jaringan (`reqwest` maupun `tokio`).
+
+Artikel ini merangkum arsitektur workspace, alur *pipeline* tiga *worker thread*, serta pilihan model AI terkuantisasi yang dipakai pada repositori `rust-live-translator`.
+
+## Struktur Cargo Workspace
+
+Proyek disusun sebagai Cargo workspace (`resolver = "2"`) agar logika inti terpisah bersih dari lapisan antarmuka tiap sistem operasi:
+
+- `crates/core-engine/` — mesin inti lintas platform yang menangani *ring buffer* audio, *resampler*, VAD, *trait* STT, *trait* penerjemah, serta orkestrasi *pipeline*.
+- `crates/desktop-win/` — target binary Windows (`x86_64`) untuk menangkap audio sistem (*WASAPI loopback*) dan menampilkan *overlay* transparan.
+- `crates/android-ffi/` — *library* `cdylib` (`.so`) dengan *binding* Kotlin melalui UniFFI `0.28` dan `cargo-ndk` untuk Android.
+- `android/` — proyek Android Studio berbasis Gradle Kotlin DSL.
+- `models/` — direktori lokal untuk menyimpan bobot model `.bin` dan `.onnx` (diabaikan oleh Git).
+
+Pemisahan ini membuat `core-engine` bisa diuji langsung lewat `cargo test` dengan fitur default `mock-ai` tanpa perlu mengunduh model AI berukuran ratusan megabyte terlebih dahulu.
+
+## Alur Pipeline Tiga Worker Thread
+
+Agar latensi tetap rendah dan UI tidak tersendat, `core-engine` membagi pekerjaan ke tiga *worker thread* yang berkomunikasi lewat *bounded channel* `crossbeam-channel` berkapasitas 4 item:
+
+```text
+Audio (loopback / mic)
+        │  push_samples() via lock-free ringbuf
+        ▼
+[Worker 1: Resample + VAD] ──(AudioSegment)──▶ [Worker 2: STT] ──(SttResult)──▶ [Worker 3: Translator]
+                                                                                          │
+                                                                   poll_subtitle() ◀──────┘
+```
+
+### Jalur Audio Lock-Free dan Resampling
+
+Callback audio dari sistem operasi tidak boleh memblokir atau melakukan alokasi heap. Sampel audio masuk ke `ringbuf::HeapRb<f32>` (SPSC *lock-free ring buffer*). Worker pertama kemudian membaca sampel tersebut dan mengubah formatnya menggunakan `rubato::FftFixedInOut` menjadi **16 kHz mono**, yakni format standar yang dibutuhkan model VAD dan STT.
+
+### Silero VAD v5 dan Smart Endpointing
+
+Setiap *frame* 512 sampel (32 ms pada 16 kHz) diperiksa oleh **Silero VAD v5** lewat `ort` (ONNX Runtime). Jika file `silero_vad_v5.onnx` tidak ditemukan atau fitur `mock-ai` sedang aktif, sistem otomatis memakai *fallback* berbasis energi suara agar *pipeline* tetap berjalan.
+
+Untuk menjaga konsumsi CPU tetap di kisaran 1–2% saat video atau rapat sedang hening, Worker STT dan Translator tidak pernah dipanggil selama tidak ada ucapan. Ketika suara terdeteksi, segmen dikumpulkan bersama *pre-roll* 250 ms dan segera dikirim saat jeda mencapai `silence_duration_ms` atau durasi menyentuh batas `max_segment_ms` (sekitar 3,5 detik) agar subtitle cepat muncul di layar.
+
+### Backpressure Drop-Oldest dan Bypass Terjemahan
+
+Kapasitas *channel* sengaja dibatasi hanya 4 item dengan strategi *drop-oldest*. Jika perangkat sedang sibuk dan antrean penuh, segmen lama dibuang sehingga subtitle tetap sinkron dengan audio terbaru alih-alih menumpuk *delay*. Selain itu, bila bahasa sumber yang terdeteksi sudah sama dengan `target_lang`, tahap penerjemahan langsung dilewati (*bypass*) tanpa overhead inferensi.
+
+## Pilihan Backend AI Opsional
+
+Semua backend AI diaktifkan lewat Cargo *features* sehingga pengembang atau pengguna dapat menyesuaikan dengan spesifikasi perangkat:
+
+| Feature Cargo | Backend | Kegunaan | Cocok Untuk |
+| :--- | :--- | :--- | :--- |
+| `mock-ai` (default) | Dummy STT & Translator | Uji *pipeline* tanpa model | Pengembangan & CI |
+| `whisper` | `whisper-rs` (CPU) | Transkripsi Whisper lokal | PC tanpa GPU Vulkan |
+| `whisper-vulkan` | `whisper-rs/vulkan` | Akselerasi GPU Vulkan | Windows dengan GPU |
+| `sensevoice` | `sherpa-rs` + `ort` | STT SenseVoice + Silero VAD | Perangkat ringan / Android |
+| `local-translate` | `ct2rs` (CTranslate2) | Terjemahan lokal `int8` (NLLB/OPUS-MT) | Semua platform |
+
+Pada konfigurasi profil rilis di `Cargo.toml`, proyek mengaktifkan `opt-level = 3`, `lto = "thin"`, serta `opt-level = 3` khusus paket dependensi di profil `dev` agar inferensi lokal tetap responsif bahkan saat diuji dalam mode pengembangan.
+
+## Menjalankan Pengujian Lokal
+
+Untuk mencoba *pipeline* dasar tanpa mengunduh model terlebih dahulu, jalankan perintah berikut di direktori root repositori:
+
+```bash
+cargo build
+cargo test
+```
+
+Untuk mengaktifkan backend AI sungguhan (misalnya Whisper dengan akselerasi GPU Vulkan di Windows, atau kombinasi SenseVoice dan CTranslate2), kompilasi dengan flag `--features`:
+
+```bash
+# STT Whisper + GPU Vulkan (Windows)
+cargo build --release --features whisper-vulkan
+
+# STT SenseVoice + Silero VAD + terjemahan lokal CTranslate2
+cargo build --release --features sensevoice,local-translate
+```
+
+Model terkuantisasi seperti `ggml-base.bin` (Whisper) atau konversi `int8` NLLB/OPUS-MT (CTranslate2) cukup diletakkan di folder `models/` sesuai konfigurasi `EngineConfig`.

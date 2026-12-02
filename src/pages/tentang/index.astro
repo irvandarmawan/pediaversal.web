@@ -1,0 +1,123 @@
+---
+// Tentang Pediaversal — /tentang/  (docs/02-arsitektur.md §3)
+// CATATAN: copy halaman ini placeholder `[BELUM FINAL]` (docs/00-brief.md §7 butir 5).
+// Semua yang belum diputuskan ditandai TODO(copy) — jangan dikarang menjadi final.
+import Base from '../../layouts/Base.astro';
+import { SITE } from '../../config/site';
+import { RUBRIK } from '../../config/rubrik';
+import { urlRubrik } from '../../lib/url';
+
+const judul = 'Tentang';
+const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial yang mengikat, dan hubungannya dengan ${SITE.bsng.nama}`;
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/tentang/' }]}
+>
+  <section class="wadah halaman-kepala">
+    <p class="label-mono">Tentang · [BELUM FINAL]</p>
+    <h1 class="halaman-judul">Tentang {SITE.nama}</h1>
+    <p class="halaman-lead">{SITE.deskripsi}</p>
+  </section>
+
+  <div class="wadah tentang-grid">
+    <div class="prose tentang-isi">
+      <h2>Apa ini</h2>
+      <p>
+        {SITE.nama} adalah blog berita, tutorial, catatan, dan ulasan berbahasa Indonesia. Fokusnya
+        hal teknis dan faktual yang bisa langsung dipakai: berita yang diverifikasi, tutorial yang
+        sudah dijalankan sampai selesai.
+      </p>
+      <p>
+        Situs ini bukan toko, bukan portofolio jasa, dan bukan company profile. Tidak ada keranjang,
+        checkout, akun, atau formulir yang mengirim data.
+      </p>
+
+      <h2>Rubrik</h2>
+      <ul>
+        {
+          RUBRIK.map((r) => (
+            <li>
+              <a href={urlRubrik(r.slug)}>{r.label}</a> — {r.deskripsi}
+            </li>
+          ))
+        }
+      </ul>
+      <p>
+        Nama dan jumlah rubrik masih usulan <strong>[BELUM FINAL]</strong> sampai dikunci pemilik
+        situs.
+      </p>
+
+      <h2>Aturan editorial</h2>
+      <p>Enam aturan berikut mengikat. Naskah yang melanggarnya tidak terbit.</p>
+      <ol>
+        <li>
+          <strong>Sumber wajib.</strong> Setiap klaim faktual punya tautan ke sumber aslinya. Angka
+          tanpa sumber tidak terbit. Sumber primer diutamakan.
+        </li>
+        <li>
+          <strong>Tanggal jujur.</strong> Tanggal terbit dan tanggal pembaruan ditampilkan di halaman
+          artikel; perubahan substantif menambah catatan apa yang berubah.
+        </li>
+        <li>
+          <strong>Koreksi terbuka.</strong> Salah tulis diperbaiki di isi, lalu dicatat pada blok
+          Koreksi di akhir artikel: apa yang salah, apa yang benar, kapan, dan sumber pembenarnya.
+        </li>
+        <li>
+          <strong>Kutipan asli.</strong> Kutipan hanya dari pernyataan yang benar-benar ada, dengan
+          tautan ke aslinya. Tidak ada narasumber rekaan.
+        </li>
+        <li>
+          <strong>Bantuan AI diakui.</strong> Artikel yang disusun dengan bantuan AI diperiksa
+          manusia, dan pengakuannya ditulis di akhir artikel. Setiap langkah tutorial dijalankan
+          sendiri sebelum terbit.
+        </li>
+        <li>
+          <strong>Satu artikel satu maksud.</strong> Judul menjawab satu pertanyaan; deskripsi adalah
+          ringkasan, bukan pengulangan judul.
+        </li>
+      </ol>
+
+      <h2>Hubungan dengan {SITE.bsng.nama}</h2>
+      <p>
+        {SITE.nama} menaungi brand <strong>{SITE.bsng.nama}</strong> di
+        <a href={SITE.bsng.url} rel="noopener">{SITE.bsng.url}</a>. {SITE.bsng.nama} disebut sebagai
+        subjek bila relevan, bukan sebagai iklan. Palet, tipografi, dan nada {SITE.bsng.nama} tidak
+        berlaku untuk {SITE.nama}.
+      </p>
+      <p>{SITE.catatanBsng}</p>
+
+      <h2>Kontak & kanal</h2>
+      <p>
+        {/* TODO(copy): kanal kontak resmi (email/redaksi) belum diputuskan — docs/00-brief.md §7. */}
+        Kanal kontak resmi belum ditetapkan <strong>[BELUM FINAL]</strong>. Sementara itu, artikel
+        dapat diikuti lewat <a href="/rss.xml">feed RSS</a>; arsip teks untuk mesin AI tersedia di
+        <a href="/llms.txt">/llms.txt</a> dan <a href="/llms-full.txt">/llms-full.txt</a>.
+      </p>
+    </div>
+  </div>
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s8) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .tentang-grid {
+    padding-block: var(--s7);
+  }
+</style>

@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="32" height="32" viewBox="0 0 32 32" fill="none">
+  <!-- Favicon sementara [BELUM FINAL] — wordmark "P" di atas dasar putih, aksen #0052ff.
+       docs/00-brief.md §7 butir 4. Ganti bila logo final ditetapkan. -->
+  <rect width="32" height="32" fill="#ffffff"/>
+  <rect x="0.5" y="0.5" width="31" height="31" stroke="#0a0a0a"/>
+  <path d="M10 24V8h7a5 5 0 0 1 0 10h-4" stroke="#0052ff" stroke-width="2.5"/>
+</svg>

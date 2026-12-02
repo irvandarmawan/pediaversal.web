@@ -1,0 +1,156 @@
+---
+// JsonLd — penyuntik JSON-LD. Satu blok <script type="application/ld+json"> per halaman, berisi @graph.
+// Sumber kebenaran: docs/04-seo-dan-ai.md §5 (WebSite, BlogPosting, BreadcrumbList, Organization).
+//
+// Semua URL absolut dibangun dari Astro.site/Astro.url (via urlKanonik), bukan string manual.
+import { SITE } from '../config/site';
+import { labelRubrik } from '../config/rubrik';
+import { keIsoLengkap } from '../lib/tanggal';
+import { urlArtikel, urlKanonik } from '../lib/url';
+import { statistikArtikel, type Artikel } from '../lib/artikel';
+
+type DataJsonLd = Record<string, unknown>;
+
+interface Props {
+  /** Pathname halaman saat ini, untuk @id & mainEntityOfPage. */
+  path: string;
+  /** Tipe OG/JSON-LD halaman. */
+  tipe?: 'website' | 'article' | 'page';
+  /** Artikel untuk BlogPosting (halaman detail artikel). */
+  artikel?: Artikel;
+  /** Jejak breadcrumb; item terakhir boleh tanpa URL. */
+  remah?: { nama: string; path?: string }[];
+  /** Gambar OG absolut untuk halaman ini. */
+  gambar?: string;
+  /** Halaman fungsional → tanpa publisher/potentialAction bila tidak perlu. */
+  organisasi?: boolean;
+}
+
+const {
+  path,
+  tipe = 'page',
+  artikel,
+  remah = [],
+  gambar,
+  organisasi = true,
+} = Astro.props;
+
+const basis = (Astro.site ?? new URL(SITE.url)).href.replace(/\/+$/, '');
+const kanonik = new URL(urlKanonik(path, basis)).href;
+
+const gambarAbsolut = gambar
+  ? new URL(gambar, `${basis}/`).href
+  : new URL(SITE.ogGambar, `${basis}/`).href;
+
+const idOrganisasi = `${basis}/#organisasi`;
+const idSitus = `${basis}/#website`;
+
+const graph: DataJsonLd[] = [];
+
+// 5.1 WebSite — semua halaman.
+graph.push({
+  '@type': 'WebSite',
+  '@id': idSitus,
+  url: `${basis}/`,
+  name: SITE.nama,
+  alternateName: SITE.namaAlternatif,
+  description: SITE.deskripsi,
+  inLanguage: SITE.bahasa,
+  publisher: { '@id': idOrganisasi },
+  potentialAction: {
+    '@type': 'SearchAction',
+    target: `${basis}/cari/?q={search_term_string}`,
+    'query-input': 'required name=search_term_string',
+  },
+});
+
+// 5.4 Organization (publisher).
+if (organisasi) {
+  graph.push({
+    '@type': 'Organization',
+    '@id': idOrganisasi,
+    name: SITE.nama,
+    url: `${basis}/`,
+    description: SITE.deskripsi,
+    logo: new URL(SITE.ogGambar, `${basis}/`).href,
+    parentOrganization: {
+      '@type': 'Organization',
+      name: SITE.bsng.nama,
+      url: SITE.bsng.url,
+    },
+  });
+}
+
+// 5.2 BlogPosting — halaman artikel.
+if (tipe === 'article' && artikel) {
+  const { jumlahKata } = statistikArtikel(artikel);
+  const urlHalaman = new URL(urlArtikel(artikel.id), `${basis}/`).href;
+  const node: DataJsonLd = {
+    '@type': 'BlogPosting',
+    '@id': `${urlHalaman}#artikel`,
+    mainEntityOfPage: urlHalaman,
+    headline: artikel.data.judul,
+    description: artikel.data.deskripsi,
+    inLanguage: SITE.bahasa,
+    datePublished: keIsoLengkap(artikel.data.tanggalTerbit),
+    dateModified: keIsoLengkap(artikel.data.tanggalPerbarui ?? artikel.data.tanggalTerbit),
+    author: {
+      '@type': 'Organization',
+      name: artikel.data.penulis || SITE.penulisDefault,
+    },
+    publisher: { '@id': idOrganisasi },
+    image: gambarAbsolut,
+    articleSection: labelRubrik(artikel.data.rubrik),
+    keywords: artikel.data.tag,
+    wordCount: jumlahKata,
+    isAccessibleForFree: true,
+    url: urlHalaman,
+  };
+
+  if (artikel.data.sumber.length > 0) {
+    node.citation = artikel.data.sumber.map((s) => ({
+      '@type': 'CreativeWork',
+      name: s.label,
+      url: s.tautan,
+    }));
+  }
+
+  graph.push(node);
+}
+
+// 5.3 BreadcrumbList — halaman artikel, rubrik, tag.
+if (remah.length > 0) {
+  graph.push({
+    '@type': 'BreadcrumbList',
+    itemListElement: remah.map((r, i) => {
+      const node: DataJsonLd = {
+        '@type': 'ListItem',
+        position: i + 1,
+        name: r.nama,
+      };
+      if (r.path) node.item = new URL(urlKanonik(r.path, basis)).href;
+      return node;
+    }),
+  });
+}
+
+// Halaman rubrik juga menyebut dirinya dalam graph (Article collection ringan) agar
+// mesin tahu halaman ini daftar, bukan artikel.
+if (tipe === 'page' && remah.length > 1 && path.startsWith('/rubrik/')) {
+  graph.push({
+    '@type': 'CollectionPage',
+    '@id': `${kanonik}#halaman`,
+    url: kanonik,
+    name: remah[remah.length - 1]?.nama ?? SITE.nama,
+    inLanguage: SITE.bahasa,
+    isPartOf: { '@id': idSitus },
+  });
+}
+
+const jsonLd = JSON.stringify({ '@context': 'https://schema.org', '@graph': graph });
+
+// Sisipkan sebagai teks mentah — escape `<` agar tidak bisa menutup tag script.
+const aman = jsonLd.replace(/</g, '\\u003c');
+---
+
+<script type="application/ld+json" is:inline set:html={aman} />

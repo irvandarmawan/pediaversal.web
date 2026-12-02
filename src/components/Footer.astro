@@ -1,0 +1,127 @@
+---
+// Footer — keterangan singkat Pediaversal, tautan rubrik, RSS, llms.txt, sitemap.
+// docs/03-desain.md §1.2: pemisah = garis 1px. Tanpa dekorasi.
+import { SITE } from '../config/site';
+import { RUBRIK } from '../config/rubrik';
+import { urlRubrik } from '../lib/url';
+
+const tahun = new Date().getFullYear();
+---
+
+<footer class="footer">
+  <div class="wadah footer-dalam">
+    <div class="footer-keterangan">
+      <p class="footer-wordmark">{SITE.nama}</p>
+      <p class="footer-teks">
+        Blog berita, tutorial, catatan, dan ulasan berbahasa Indonesia. Ringkas, faktual, sumber
+        wajib, tanpa clickbait.
+      </p>
+      <p class="footer-teks footer-bsng">
+        {SITE.catatanBsng}
+        <a href={SITE.bsng.url} rel="noopener">Situs {SITE.bsng.nama}</a>.
+      </p>
+    </div>
+
+    <nav class="footer-kolom" aria-labelledby="footer-rubrik">
+      <h2 id="footer-rubrik" class="label-mono">Rubrik</h2>
+      <ul>
+        {RUBRIK.map((r) => <li><a href={urlRubrik(r.slug)}>{r.label}</a></li>)}
+      </ul>
+    </nav>
+
+    <nav class="footer-kolom" aria-labelledby="footer-kanal">
+      <h2 id="footer-kanal" class="label-mono">Kanal</h2>
+      <ul>
+        <li><a href="/artikel/">Semua artikel</a></li>
+        <li><a href="/cari/">Pencarian</a></li>
+        <li><a href="/tentang/">Tentang</a></li>
+        <li><a href="/rss.xml">RSS</a></li>
+        <li><a href="/llms.txt">llms.txt</a></li>
+        <li><a href="/llms-full.txt">llms-full.txt</a></li>
+        <li><a href="/sitemap-index.xml">Sitemap</a></li>
+      </ul>
+    </nav>
+  </div>
+
+  <div class="wadah footer-bawah">
+    <p class="mono">© {tahun} {SITE.nama}</p>
+    <p class="mono">Bahasa Indonesia · {SITE.bahasa}</p>
+  </div>
+</footer>
+
+<style>
+  .footer {
+    border-top: var(--garis);
+    margin-top: var(--s9);
+  }
+
+  .footer-dalam {
+    display: grid;
+    grid-template-columns: minmax(0, 2fr) repeat(2, minmax(120px, 1fr));
+    gap: var(--s7);
+    padding-block: var(--s7);
+  }
+
+  .footer-wordmark {
+    font-family: var(--font-inter);
+    font-weight: 700;
+    font-size: 18px;
+    letter-spacing: -0.02em;
+    margin-bottom: var(--s3);
+  }
+
+  .footer-teks {
+    color: var(--abu);
+    font-size: 15px;
+    max-width: 46ch;
+  }
+
+  .footer-bsng {
+    margin-top: var(--s3);
+  }
+
+  .footer-bsng a,
+  .footer-kolom a {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+  }
+
+  .footer-bsng a:hover,
+  .footer-kolom a:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .footer-kolom h2 {
+    margin-bottom: var(--s3);
+    font-weight: 400;
+  }
+
+  .footer-kolom ul {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+  }
+
+  .footer-kolom li + li {
+    margin-top: var(--s2);
+  }
+
+  .footer-bawah {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: space-between;
+    gap: var(--s2);
+    border-top: var(--garis);
+    padding-block: var(--s4);
+  }
+
+  @media (max-width: 860px) {
+    .footer-dalam {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s6);
+    }
+  }
+</style>

@@ -1,0 +1,144 @@
+---
+// Arsip per tag — /tag/[tag]/  (docs/02-arsitektur.md §3)
+// Slug lowercase, `-` sebagai pemisah. Hanya tag yang dipakai artikel terbit yang dibuat.
+import Base from '../../layouts/Base.astro';
+import DaftarArtikel from '../../components/DaftarArtikel.astro';
+import { SITE } from '../../config/site';
+import { perTag, semuaTag } from '../../lib/artikel';
+import { urlTag } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const tag = await semuaTag();
+  return tag.map((t) => ({ params: { tag: t.tag }, props: { tag: t.tag, jumlah: t.jumlah } }));
+}
+
+interface Props {
+  tag: string;
+  jumlah: number;
+}
+
+const { tag, jumlah } = Astro.props;
+const artikel = await perTag(tag);
+const daftarTag = await semuaTag();
+const judul = `Tag: ${tag}`;
+const deskripsi = `${jumlah} artikel ${SITE.nama} bertag "${tag}", terbaru dulu.`;
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  remah={[
+    { nama: 'Beranda', path: '/' },
+    { nama: 'Artikel', path: '/artikel/' },
+    { nama: `#${tag}`, path: urlTag(tag) },
+  ]}
+>
+  <section class="wadah halaman-kepala">
+    <nav class="remah" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Beranda</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/artikel/">Artikel</a></li>
+      </ol>
+    </nav>
+
+    <p class="label-mono">Tag</p>
+    <h1 class="halaman-judul">#{tag}</h1>
+    <p class="halaman-lead">{jumlah} artikel memakai tag ini, terbaru dulu.</p>
+  </section>
+
+  <section class="wadah" aria-label={`Artikel bertag ${tag}`}>
+    <DaftarArtikel artikel={artikel} pesanKosong="Belum ada artikel dengan tag ini." />
+  </section>
+
+  <section class="wadah bagian" aria-labelledby="judul-tag-lain">
+    <h2 id="judul-tag-lain" class="label-mono judul-bagian">Tag lain</h2>
+    {
+      daftarTag.filter((t) => t.tag !== tag).length > 0 ? (
+        <ul class="tag-daftar">
+          {daftarTag
+            .filter((t) => t.tag !== tag)
+            .map((t) => (
+              <li>
+                <a class="tag-tautan mono" href={urlTag(t.tag)}>
+                  #{t.tag} <span class="tag-jumlah">{t.jumlah}</span>
+                </a>
+              </li>
+            ))}
+        </ul>
+      ) : (
+        <p class="mono">Belum ada tag lain.</p>
+      )
+    }
+  </section>
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s4) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .remah {
+    margin-bottom: var(--s5);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .remah ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .remah a {
+    color: var(--abu);
+    text-decoration: none;
+  }
+
+  .remah a:hover {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .tag-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-tautan {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 1px;
+  }
+
+  .tag-tautan:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .tag-jumlah {
+    color: var(--abu);
+  }
+</style>

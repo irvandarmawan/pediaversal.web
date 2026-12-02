@@ -1,0 +1,62 @@
+---
+// Halaman tidak ditemukan — /404/  (docs/02-arsitektur.md §3, dikecualikan dari sitemap)
+// docs/03-desain.md §6: judul besar, satu kalimat, tautan kembali. Tanpa ilustrasi.
+import Base from '../layouts/Base.astro';
+import { SITE } from '../config/site';
+
+const judul = 'Halaman tidak ditemukan';
+const deskripsi = 'Alamat yang Anda buka tidak ada, sudah dipindahkan, atau artikelnya belum terbit.';
+---
+
+<Base judul={judul} deskripsi={deskripsi} noindex={true}>
+  <section class="wadah tidak-ditemukan">
+    <p class="label-mono">Galat 404</p>
+    <h1 class="judul-404">Halaman tidak ditemukan.</h1>
+    <p class="lead-404">
+      Alamat ini tidak ada, sudah dipindahkan, atau artikelnya masih draf dan belum terbit.
+    </p>
+    <ul class="tautan-404">
+      <li><a class="tautan-isi" href="/">Kembali ke beranda</a></li>
+      <li><a class="tautan-isi" href="/artikel/">Lihat arsip artikel</a></li>
+      <li><a class="tautan-isi" href="/cari/">Cari artikel</a></li>
+    </ul>
+    <p class="mono catatan-404">{SITE.nama} · {SITE.url}</p>
+  </section>
+</Base>
+
+<style>
+  .tidak-ditemukan {
+    padding-block: var(--s10);
+    max-width: 760px;
+  }
+
+  .judul-404 {
+    font-size: clamp(40px, 6vw, 72px);
+    letter-spacing: -0.03em;
+    margin-block: var(--s3) var(--s4);
+  }
+
+  .lead-404 {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 52ch;
+  }
+
+  .tautan-404 {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s5);
+    margin: var(--s6) 0 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--t-mono);
+  }
+
+  .catatan-404 {
+    margin-top: var(--s7);
+    border-top: var(--garis);
+    padding-top: var(--s4);
+  }
+</style>

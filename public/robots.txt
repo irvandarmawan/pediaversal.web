@@ -1,0 +1,51 @@
+# robots.txt — Pediaversal
+# https://www.pediaversal.my.id
+# Kebijakan: semua konten publik boleh dirayapi, termasuk oleh crawler AI.
+# Satu-satunya yang ditutup: /pagefind/ (indeks pencarian internal, bukan halaman).
+
+User-agent: *
+Allow: /
+Disallow: /pagefind/
+
+# --- Mesin pencari ---
+User-agent: Googlebot
+Allow: /
+
+User-agent: Bingbot
+Allow: /
+
+User-agent: DuckDuckBot
+Allow: /
+
+# --- Crawler AI / AI Search (GEO) ---
+User-agent: OAI-SearchBot
+Allow: /
+
+User-agent: GPTBot
+Allow: /
+
+User-agent: ChatGPT-User
+Allow: /
+
+User-agent: ClaudeBot
+Allow: /
+
+User-agent: Claude-SearchBot
+Allow: /
+
+User-agent: Claude-User
+Allow: /
+
+User-agent: PerplexityBot
+Allow: /
+
+User-agent: Perplexity-User
+Allow: /
+
+User-agent: Google-Extended
+Allow: /
+
+User-agent: Applebot-Extended
+Allow: /
+
+Sitemap: https://www.pediaversal.my.id/sitemap-index.xml

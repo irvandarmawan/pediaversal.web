@@ -1,0 +1,551 @@
+---
+// Halaman detail artikel — /artikel/[slug]/  (docs/02-arsitektur.md §3)
+// Struktur: docs/04-seo-dan-ai.md §3. Grid dua kolom: isi 68ch kiri, metadata 220px kanan
+// dipisah hairline vertikal (docs/03-desain.md §5).
+import { render } from 'astro:content';
+import Base from '../../layouts/Base.astro';
+import DaftarIsi from '../../components/DaftarIsi.astro';
+import PenandaRubrik from '../../components/PenandaRubrik.astro';
+import KartuArtikel from '../../components/KartuArtikel.astro';
+import { SITE } from '../../config/site';
+import { labelRubrik } from '../../config/rubrik';
+import {
+  artikelTerkait,
+  daftarArtikel,
+  pastikanSumber,
+  statistikArtikel,
+  type Artikel,
+} from '../../lib/artikel';
+import { formatTanggal, keIso } from '../../lib/tanggal';
+import { urlArtikel, urlRubrik, urlTag } from '../../lib/url';
+
+export async function getStaticPaths() {
+  const semua = await daftarArtikel();
+  // Penjaga editorial: rubrik `berita` wajib punya sumber → tanpa sumber, build gagal.
+  for (const a of semua) pastikanSumber(a);
+  return semua.map((artikel) => ({ params: { slug: artikel.id }, props: { artikel } }));
+}
+
+interface Props {
+  artikel: Artikel;
+}
+
+const { artikel } = Astro.props;
+const { Content, headings } = await render(artikel);
+const data = artikel.data;
+
+const { jumlahKata, menitBaca } = statistikArtikel(artikel);
+const terkait = await artikelTerkait(artikel, 3);
+
+const remah = [
+  { nama: 'Beranda', path: '/' },
+  { nama: labelRubrik(data.rubrik), path: urlRubrik(data.rubrik) },
+  { nama: data.judul, path: urlArtikel(artikel.id) },
+];
+
+const tanggalDiperbarui = data.tanggalPerbarui;
+const adaPerubahan =
+  !!tanggalDiperbarui && keIso(tanggalDiperbarui) !== keIso(data.tanggalTerbit);
+---
+
+<Base
+  judul={data.judul}
+  deskripsi={data.deskripsi}
+  tipe="article"
+  artikel={artikel}
+  remah={remah}
+  gambarAlt={data.sampulAlt ?? SITE.ogGambarAlt}
+>
+  <article class="artikel">
+    <div class="wadah">
+      <nav class="remah" aria-label="Breadcrumb">
+        <ol>
+          <li><a href="/">Beranda</a></li>
+          <li aria-hidden="true">/</li>
+          <li><a href={urlRubrik(data.rubrik)}>{labelRubrik(data.rubrik)}</a></li>
+        </ol>
+      </nav>
+
+      <header class="artikel-kepala">
+        <p class="kicker">
+          <PenandaRubrik rubrik={data.rubrik} tertaut={false} />
+          <time datetime={keIso(data.tanggalTerbit)}>{formatTanggal(data.tanggalTerbit)}</time>
+          <span aria-hidden="true">·</span>
+          <span>{menitBaca} menit baca</span>
+          {data.bantuanAI && (
+            <>
+              <span aria-hidden="true">·</span>
+              <span>Dibantu AI</span>
+            </>
+          )}
+        </p>
+
+        <h1 class="artikel-judul">{data.judul}</h1>
+        <p class="artikel-lead">{data.deskripsi}</p>
+
+        {/* Metadata pindah ke atas judul di mobile (docs/03-desain.md §5). */}
+        <dl class="meta-mobile" aria-label="Metadata artikel">
+          <div>
+            <dt>Penulis</dt>
+            <dd>{data.penulis}</dd>
+          </div>
+          <div>
+            <dt>Rubrik</dt>
+            <dd>{labelRubrik(data.rubrik)}</dd>
+          </div>
+          <div>
+            <dt>Terbit</dt>
+            <dd><time datetime={keIso(data.tanggalTerbit)}>{formatTanggal(data.tanggalTerbit)}</time></dd>
+          </div>
+          {
+            adaPerubahan && tanggalDiperbarui && (
+              <div>
+                <dt>Diperbarui</dt>
+                <dd><time datetime={keIso(tanggalDiperbarui)}>{formatTanggal(tanggalDiperbarui)}</time></dd>
+              </div>
+            )
+          }
+          <div>
+            <dt>Waktu baca</dt>
+            <dd>{menitBaca} menit · {jumlahKata} kata</dd>
+          </div>
+        </dl>
+      </header>
+
+      <div class="artikel-grid">
+        <div class="artikel-utama">
+          <DaftarIsi headings={headings} judul="Isi artikel" class="toc-atas" />
+
+          <div class="prose">
+            <Content />
+          </div>
+
+          {
+            data.bahasBsng && (
+              <p class="catatan-bsng" role="note">
+                {SITE.catatanBsng}
+              </p>
+            )
+          }
+
+          {
+            data.sumber.length > 0 && (
+              <section class="blok blok--sumber" aria-labelledby="judul-sumber">
+                <h2 id="judul-sumber" class="blok-judul">Sumber</h2>
+                <ul class="blok-daftar">
+                  {data.sumber.map((s) => (
+                    <li>
+                      <a href={s.tautan} rel="noopener">{s.label}</a>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            data.catatanKoreksi && (
+              <section class="blok blok--koreksi" aria-labelledby="judul-koreksi">
+                <h2 id="judul-koreksi" class="blok-judul">Koreksi</h2>
+                <p>{data.catatanKoreksi}</p>
+              </section>
+            )
+          }
+
+          {
+            adaPerubahan && data.catatanPerubahan && (
+              <section class="blok blok--perubahan" aria-labelledby="judul-perubahan">
+                <h2 id="judul-perubahan" class="blok-judul">Catatan perubahan</h2>
+                <p>
+                  Diperbarui <time datetime={keIso(tanggalDiperbarui!)}>{formatTanggal(tanggalDiperbarui!)}</time>.
+                  {' '}{data.catatanPerubahan}
+                </p>
+              </section>
+            )
+          }
+
+          {
+            data.bantuanAI && (
+              <p class="pengakuan-ai mono">
+                Artikel ini disusun dengan bantuan AI dan diperiksa redaksi.
+              </p>
+            )
+          }
+
+          <footer class="artikel-kaki">
+            <p class="label-mono">Tag</p>
+            <ul class="tag-daftar">
+              {data.tag.map((t) => (
+                <li><a class="tag-tautan mono" href={urlTag(t)}>#{t}</a></li>
+              ))}
+            </ul>
+          </footer>
+        </div>
+
+        <aside class="artikel-meta" aria-label="Metadata dan artikel terkait">
+          <section class="meta-blok">
+            <p class="label-mono meta-judul">Meta</p>
+            <dl>
+              <div>
+                <dt>Penulis</dt>
+                <dd>{data.penulis}</dd>
+              </div>
+              <div>
+                <dt>Rubrik</dt>
+                <dd>{labelRubrik(data.rubrik)}</dd>
+              </div>
+              <div>
+                <dt>Terbit</dt>
+                <dd><time datetime={keIso(data.tanggalTerbit)}>{formatTanggal(data.tanggalTerbit)}</time></dd>
+              </div>
+              {
+                adaPerubahan && tanggalDiperbarui && (
+                  <div>
+                    <dt>Diperbarui</dt>
+                    <dd><time datetime={keIso(tanggalDiperbarui)}>{formatTanggal(tanggalDiperbarui)}</time></dd>
+                  </div>
+                )
+              }
+              <div>
+                <dt>Waktu baca</dt>
+                <dd>{menitBaca} menit</dd>
+              </div>
+              <div>
+                <dt>Jumlah kata</dt>
+                <dd>{jumlahKata} kata</dd>
+              </div>
+            </dl>
+          </section>
+
+          <section class="meta-blok">
+            <p class="label-mono meta-judul">Tag</p>
+            <ul class="tag-daftar">
+              {data.tag.map((t) => (
+                <li><a class="tag-tautan mono" href={urlTag(t)}>#{t}</a></li>
+              ))}
+            </ul>
+          </section>
+
+          {
+            data.sumber.length > 0 && (
+              <section class="meta-blok">
+                <p class="label-mono meta-judul">Sumber</p>
+                <ul class="meta-sumber">
+                  {data.sumber.map((s) => (
+                    <li><a href={s.tautan} rel="noopener">{s.label}</a></li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+
+          {
+            terkait.length > 0 && (
+              <section class="meta-blok">
+                <p class="label-mono meta-judul">Terkait</p>
+                <ul class="meta-terkait">
+                  {terkait.map((a) => (
+                    <li>
+                      <a href={urlArtikel(a.id)}>{a.data.judul}</a>
+                      <span class="mono">{labelRubrik(a.data.rubrik)}</span>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            )
+          }
+        </aside>
+      </div>
+    </div>
+  </article>
+
+  {
+    terkait.length > 0 && (
+      <section class="wadah bagian" aria-labelledby="judul-terkait">
+        <h2 id="judul-terkait" class="label-mono judul-bagian">Artikel terkait</h2>
+        <div class="daftar-terkait">
+          {terkait.map((a) => (
+            <KartuArtikel artikel={a} varian="ringkas" tingkatJudul={3} />
+          ))}
+        </div>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .remah {
+    padding-block: var(--s4) 0;
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .remah ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .remah a {
+    color: var(--abu);
+    text-decoration: none;
+  }
+
+  .remah a:hover {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .artikel-kepala {
+    padding-block: var(--s5) var(--s7);
+    border-bottom: var(--garis);
+  }
+
+  .kicker {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s2);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+    margin-bottom: var(--s4);
+  }
+
+  .artikel-judul {
+    max-width: 24ch;
+    margin-bottom: var(--s4);
+  }
+
+  .artikel-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .meta-mobile {
+    display: none;
+  }
+
+  .artikel-grid {
+    display: grid;
+    grid-template-columns: minmax(0, var(--lebar-isi)) var(--lebar-meta);
+    gap: var(--s8);
+    align-items: start;
+    padding-block: var(--s7);
+  }
+
+  @media (max-width: 959px) {
+    .artikel-grid {
+      grid-template-columns: minmax(0, 1fr);
+      gap: var(--s6);
+    }
+
+    .artikel-meta {
+      display: none;
+    }
+
+    .meta-mobile {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: var(--s3) var(--s5);
+      margin-top: var(--s5);
+      border-top: var(--garis);
+      padding-top: var(--s4);
+    }
+
+    .meta-mobile dt {
+      font-family: var(--font-mono);
+      font-size: var(--t-label);
+      letter-spacing: var(--ls-label);
+      text-transform: uppercase;
+      color: var(--abu);
+    }
+
+    .meta-mobile dd {
+      margin: 0;
+      font-size: 15px;
+    }
+  }
+
+  .toc-atas {
+    margin-bottom: var(--s6);
+  }
+
+  .artikel-meta {
+    border-left: var(--garis);
+    padding-left: var(--s5);
+    position: sticky;
+    top: var(--s5);
+  }
+
+  .meta-blok + .meta-blok {
+    margin-top: var(--s5);
+    border-top: var(--garis);
+    padding-top: var(--s4);
+  }
+
+  .meta-judul {
+    display: block;
+    margin-bottom: var(--s3);
+    font-weight: 400;
+  }
+
+  .artikel-meta dl {
+    display: grid;
+    gap: var(--s3);
+  }
+
+  .artikel-meta dt {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .artikel-meta dd {
+    margin: 0;
+    font-size: 15px;
+    line-height: 1.4;
+  }
+
+  .tag-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s3);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-tautan {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 1px;
+  }
+
+  .tag-tautan:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .meta-sumber,
+  .meta-terkait {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: 15px;
+    line-height: 1.45;
+  }
+
+  .meta-sumber li + li,
+  .meta-terkait li + li {
+    margin-top: var(--s3);
+  }
+
+  .meta-sumber a,
+  .meta-terkait a {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+  }
+
+  .meta-sumber a:hover,
+  .meta-terkait a:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .meta-terkait .mono {
+    display: block;
+    margin-top: var(--s1);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+
+  .catatan-bsng {
+    margin-top: var(--s6);
+    border-top: var(--garis);
+    padding-top: var(--s4);
+    font-family: var(--font-mono);
+    font-size: var(--t-mono);
+    color: var(--abu);
+  }
+
+  .blok {
+    margin-top: var(--s7);
+    background-color: var(--permukaan);
+    padding: var(--s5);
+  }
+
+  .blok--sumber {
+    border-left: 3px solid var(--aksen);
+  }
+
+  .blok--koreksi {
+    border-left: 3px solid var(--galat);
+  }
+
+  .blok--perubahan {
+    border-left: 1px solid var(--hairline);
+  }
+
+  .blok-judul {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    font-weight: 400;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+    margin-bottom: var(--s3);
+  }
+
+  .blok-daftar {
+    margin: 0;
+    padding-left: var(--s5);
+    font-size: 15px;
+    line-height: 1.55;
+  }
+
+  .blok-daftar li + li {
+    margin-top: var(--s2);
+  }
+
+  .blok-daftar a {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.18em;
+  }
+
+  .blok-daftar a:hover {
+    text-decoration: none;
+  }
+
+  .pengakuan-ai {
+    margin-top: var(--s5);
+  }
+
+  .artikel-kaki {
+    margin-top: var(--s7);
+    border-top: var(--garis);
+    padding-top: var(--s4);
+  }
+
+  .artikel-kaki .label-mono {
+    margin-bottom: var(--s2);
+  }
+</style>

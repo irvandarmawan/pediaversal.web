@@ -1,0 +1,58 @@
+---
+// PenandaRubrik — label rubrik monospace.
+// docs/03-desain.md §6: mono 11px kapital, letter-spacing .12em, border 1px --aksen,
+// padding 2px 6px, radius 0. Aksen hanya boleh lewat token.
+import { labelRubrik } from '../config/rubrik';
+import { urlRubrik } from '../lib/url';
+
+interface Props {
+  /** Slug rubrik (`berita` | `tutorial` | `catatan` | `ulasan`). */
+  rubrik: string;
+  /** Tautkan penanda ke halaman rubrik. Default: ya. */
+  tertaut?: boolean;
+  /** Teks pengganti label dari config (mis. "RUBRIK · TANGGAL" untuk kicker). */
+  teks?: string;
+  class?: string;
+}
+
+const { rubrik, tertaut = true, teks, class: kelas } = Astro.props;
+const label = teks ?? labelRubrik(rubrik);
+const href = urlRubrik(rubrik);
+---
+
+{
+  tertaut ? (
+    <a class:list={['penanda-rubrik', kelas]} href={href}>
+      {label}
+    </a>
+  ) : (
+    <span class:list={['penanda-rubrik', kelas]}>{label}</span>
+  )
+}
+
+<style>
+  .penanda-rubrik {
+    display: inline-block;
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    font-weight: 400;
+    line-height: 1.5;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--aksen);
+    border: 1px solid var(--aksen);
+    padding: 2px 6px;
+    text-decoration: none;
+    transition: background-color var(--transisi), color var(--transisi);
+  }
+
+  a.penanda-rubrik:hover {
+    background-color: var(--aksen);
+    color: var(--dasar);
+  }
+
+  a.penanda-rubrik:focus-visible {
+    outline: 2px solid var(--aksen);
+    outline-offset: 2px;
+  }
+</style>

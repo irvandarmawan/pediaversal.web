@@ -1,0 +1,137 @@
+---
+// Arsip per rubrik — /rubrik/[rubrik]/  (docs/02-arsitektur.md §3)
+// Rubrik kosong TETAP dirender dengan pesan "belum ada artikel" agar tidak 404.
+import Base from '../../layouts/Base.astro';
+import DaftarArtikel from '../../components/DaftarArtikel.astro';
+import { RUBRIK, labelRubrik, type Rubrik } from '../../config/rubrik';
+import { SITE } from '../../config/site';
+import { perRubrik } from '../../lib/artikel';
+import { urlRubrik } from '../../lib/url';
+
+export function getStaticPaths() {
+  return RUBRIK.map((rubrik) => ({
+    params: { rubrik: rubrik.slug },
+    props: { rubrik },
+  }));
+}
+
+interface Props {
+  rubrik: Rubrik;
+}
+
+const { rubrik } = Astro.props;
+const artikel = await perRubrik(rubrik.slug);
+const judul = `Rubrik ${labelRubrik(rubrik.slug)}`;
+const deskripsi = `Arsip rubrik ${labelRubrik(rubrik.slug)} ${SITE.nama}: ${rubrik.deskripsi}`;
+
+const rubrikLain = RUBRIK.filter((r) => r.slug !== rubrik.slug);
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  remah={[
+    { nama: 'Beranda', path: '/' },
+    { nama: 'Rubrik', path: '/rubrik/' },
+    { nama: labelRubrik(rubrik.slug), path: urlRubrik(rubrik.slug) },
+  ]}
+>
+  <section class="wadah halaman-kepala">
+    <nav class="remah" aria-label="Breadcrumb">
+      <ol>
+        <li><a href="/">Beranda</a></li>
+        <li aria-hidden="true">/</li>
+        <li><a href="/rubrik/">Rubrik</a></li>
+      </ol>
+    </nav>
+
+    <p class="label-mono">
+      Rubrik{!rubrik.final && <span> · [BELUM FINAL]</span>}
+    </p>
+    <h1 class="halaman-judul">{labelRubrik(rubrik.slug)}</h1>
+    <p class="halaman-lead">{rubrik.deskripsi}</p>
+    <p class="mono halaman-catatan">{artikel.length} artikel · panjang naskah {rubrik.panjang}</p>
+  </section>
+
+  <section class="wadah" aria-label={`Artikel rubrik ${labelRubrik(rubrik.slug)}`}>
+    <DaftarArtikel
+      artikel={artikel}
+      pesanKosong={`Belum ada artikel di rubrik ${labelRubrik(rubrik.slug)}.`}
+    />
+  </section>
+
+  <section class="wadah bagian" aria-labelledby="judul-rubrik-lain">
+    <h2 id="judul-rubrik-lain" class="label-mono judul-bagian">Rubrik lain</h2>
+    <ul class="rubrik-lain">
+      {
+        rubrikLain.map((r) => (
+          <li>
+            <a class="tautan-isi" href={urlRubrik(r.slug)}>{r.label}</a>
+          </li>
+        ))
+      }
+    </ul>
+  </section>
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s4) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .remah {
+    margin-bottom: var(--s5);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .remah ol {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .remah a {
+    color: var(--abu);
+    text-decoration: none;
+  }
+
+  .remah a:hover {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .halaman-catatan {
+    margin-top: var(--s3);
+  }
+
+  .rubrik-lain {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-family: var(--font-mono);
+    font-size: var(--t-mono);
+  }
+</style>

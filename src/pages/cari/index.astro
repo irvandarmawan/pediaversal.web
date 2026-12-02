@@ -1,0 +1,53 @@
+---
+// Halaman pencarian — /cari/  (docs/02-arsitektur.md §3)
+// Halaman fungsional: noindex (docs/04-seo-dan-ai.md §2), dikecualikan dari sitemap
+// lewat opsi `filter` di astro.config.mjs.
+import Base from '../../layouts/Base.astro';
+import Pencarian from '../../components/Pencarian.astro';
+import { SITE } from '../../config/site';
+
+const kueri = Astro.url.searchParams.get('q') ?? '';
+const judul = 'Cari';
+const deskripsi = `Telusuri seluruh artikel ${SITE.nama} dengan pencarian statis Pagefind: berita, tutorial, catatan, dan ulasan.`;
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  noindex={true}
+  remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/cari/' }]}
+>
+  <section class="wadah halaman-kepala">
+    <p class="label-mono">Pencarian · {SITE.nama}</p>
+    <h1 class="halaman-judul">{judul}</h1>
+    <p class="halaman-lead">
+      Pencarian berjalan sepenuhnya di peramban Anda. Tidak ada kata kunci yang dikirim ke server.
+    </p>
+  </section>
+
+  <section class="wadah isi-pencarian">
+    <Pencarian kueri={kueri} />
+  </section>
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s8) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .isi-pencarian {
+    padding-block: var(--s6);
+  }
+</style>

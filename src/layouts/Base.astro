@@ -1,0 +1,138 @@
+---
+// Base.astro — kerangka setiap halaman: <head> lengkap, skip-link, header, slot, footer.
+// Sumber kebenaran: docs/04-seo-dan-ai.md §2–§5, docs/03-desain.md §3 & §7, AGENTS.md.
+//
+// Canonical, OpenGraph, dan JSON-LD dibangun dari Astro.site/Astro.url — bukan string manual.
+//
+// Font self-host lewat @fontsource (tanpa CDN). Hanya subset latin yang diimpor: bahasa situs
+// Indonesia, jadi subset cyrillic/greek/vietnamese tidak diperlukan dan memangkas ~40 file.
+import '@fontsource/inter/latin-400.css';
+import '@fontsource/inter/latin-500.css';
+import '@fontsource/inter/latin-600.css';
+import '@fontsource/inter/latin-700.css';
+import '@fontsource/jetbrains-mono/latin-400.css';
+import '@fontsource/jetbrains-mono/latin-500.css';
+import '../styles/tokens.css';
+import '../styles/global.css';
+
+// File font hasil build (nama berhash) — dipakai untuk preload dua berkas utama:
+// Inter 400 (body) dan Inter 700 (judul). Vite memecah dan memberi hash otomatis.
+import inter400 from '@fontsource/inter/files/inter-latin-400-normal.woff2?url';
+import inter700 from '@fontsource/inter/files/inter-latin-700-normal.woff2?url';
+
+import Header from '../components/Header.astro';
+import Footer from '../components/Footer.astro';
+import JsonLd from '../components/JsonLd.astro';
+import { SITE } from '../config/site';
+import { urlKanonik } from '../lib/url';
+import { keIsoLengkap } from '../lib/tanggal';
+import type { Artikel } from '../lib/artikel';
+
+interface Props {
+  /** Judul halaman tanpa suffix situs. */
+  judul: string;
+  /** Meta description 50–160 karakter. */
+  deskripsi: string;
+  /** `website` | `article` | `page` */
+  tipe?: 'website' | 'article' | 'page';
+  /** Artikel aktif untuk OG article:* dan BlogPosting. */
+  artikel?: Artikel;
+  /** Breadcrumb (ditampilkan pemanggil sebagai teks; di sini untuk JSON-LD). */
+  remah?: { nama: string; path?: string }[];
+  /** `noindex` untuk halaman fungsional. */
+  noindex?: boolean;
+  /** Gambar OG absolut relatif situs; default /og-default.jpg [BELUM FINAL]. */
+  gambar?: string;
+  gambarAlt?: string;
+  /** Judul penuh untuk <title> bila halaman bukan artikel. Default: `${judul} — Pediaversal`. */
+  judulPenuh?: string;
+}
+
+const {
+  judul,
+  deskripsi,
+  tipe = 'page',
+  artikel,
+  remah,
+  noindex = false,
+  gambar = SITE.ogGambar,
+  gambarAlt = SITE.ogGambarAlt,
+  judulPenuh,
+} = Astro.props;
+
+const basis = (Astro.site ?? new URL(SITE.url)).href.replace(/\/+$/, '');
+const path = Astro.url.pathname;
+const kanonik = new URL(urlKanonik(path, basis)).href;
+const gambarAbsolut = new URL(gambar, `${basis}/`).href;
+
+const judulDokumen = judulPenuh ?? (tipe === 'website' ? `${SITE.nama} — ${SITE.deskripsi.split('.')[0]}` : `${judul} — ${SITE.nama}`);
+const robots = noindex ? 'noindex, follow' : 'index, follow, max-image-preview:large';
+
+const ogTipe = tipe === 'article' ? 'article' : 'website';
+const tanggalTerbit = artikel?.data.tanggalTerbit;
+const tanggalUbah = artikel?.data.tanggalPerbarui ?? tanggalTerbit;
+---
+
+<!doctype html>
+<html lang={SITE.localeHtml}>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{judulDokumen}</title>
+    <meta name="description" content={deskripsi} />
+    <link rel="canonical" href={kanonik} />
+    <meta name="robots" content={robots} />
+
+    <meta name="generator" content={Astro.generator} />
+
+    <link rel="icon" href={SITE.favicon} type="image/svg+xml" />
+    <link rel="alternate" type="application/rss+xml" title={`${SITE.nama} — RSS`} href={new URL('/rss.xml', `${basis}/`).href} />
+    <link rel="alternate" type="text/plain" title={`${SITE.nama} — llms.txt`} href={new URL('/llms.txt', `${basis}/`).href} />
+    <link rel="alternate" type="text/plain" title={`${SITE.nama} — llms-full.txt`} href={new URL('/llms-full.txt', `${basis}/`).href} />
+    <link rel="sitemap" type="application/xml" href={new URL('/sitemap-index.xml', `${basis}/`).href} />
+
+    {/* Preload dua file font utama — docs/03-desain.md §3. */}
+    <link rel="preload" href={inter400} as="font" type="font/woff2" crossorigin />
+    <link rel="preload" href={inter700} as="font" type="font/woff2" crossorigin />
+
+    {/* OpenGraph */}
+    <meta property="og:type" content={ogTipe} />
+    <meta property="og:site_name" content={SITE.nama} />
+    <meta property="og:locale" content="id_ID" />
+    <meta property="og:title" content={judul} />
+    <meta property="og:description" content={deskripsi} />
+    <meta property="og:url" content={kanonik} />
+    <meta property="og:image" content={gambarAbsolut} />
+    <meta property="og:image:alt" content={gambarAlt} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    {
+      ogTipe === 'article' && tanggalTerbit && (
+        <>
+          <meta property="article:published_time" content={keIsoLengkap(tanggalTerbit)} />
+          <meta property="article:modified_time" content={keIsoLengkap(tanggalUbah ?? tanggalTerbit)} />
+          <meta property="article:section" content={artikel?.data.rubrik} />
+          {artikel?.data.tag.map((t) => <meta property="article:tag" content={t} />)}
+        </>
+      )
+    }
+
+    {/* Twitter */}
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={judul} />
+    <meta name="twitter:description" content={deskripsi} />
+    <meta name="twitter:image" content={gambarAbsolut} />
+    <meta name="twitter:image:alt" content={gambarAlt} />
+
+    <JsonLd path={path} tipe={tipe} artikel={artikel} remah={remah} gambar={gambarAbsolut} />
+  </head>
+
+  <body>
+    <a class="lewati" href="#isi">Lewati ke isi</a>
+    <Header path={path} />
+    <main id="isi">
+      <slot />
+    </main>
+    <Footer />
+  </body>
+</html>

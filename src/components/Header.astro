@@ -1,0 +1,126 @@
+---
+// Header — wordmark kiri, nav kanan, hairline bawah.
+// docs/03-desain.md §6: tinggi 72px, hairline bawah, wordmark Inter 700, nav Inter 500.
+// Daftar rubrik dibaca dari src/config/rubrik.ts — jangan menulis ulang di sini.
+// Responsif tanpa JavaScript: nav dibungkus dan dipindah ke baris kedua di layar sempit.
+import { SITE } from '../config/site';
+import { RUBRIK } from '../config/rubrik';
+import { urlRubrik } from '../lib/url';
+
+interface Props {
+  /** Path aktif untuk menandai nav (`Astro.url.pathname`). */
+  path?: string;
+}
+
+const { path = '/' } = Astro.props;
+
+const nav = [
+  ...RUBRIK.map((r) => ({ href: urlRubrik(r.slug), label: r.label, rubrik: r.slug })),
+  { href: '/artikel/', label: 'Arsip', rubrik: undefined },
+  { href: '/cari/', label: 'Cari', rubrik: undefined },
+  { href: '/tentang/', label: 'Tentang', rubrik: undefined },
+];
+
+const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
+---
+
+<header class="header">
+  <div class="wadah header-dalam">
+    <a class="wordmark" href="/" aria-label={`${SITE.nama} — beranda`}>{SITE.nama}</a>
+
+    <nav class="nav" aria-label="Navigasi utama">
+      <ul class="nav-daftar">
+        {
+          nav.map((item) => (
+            <li>
+              <a
+                href={item.href}
+                aria-current={aktif(item.href) ? 'page' : undefined}
+                class:list={['nav-tautan', aktif(item.href) && 'aktif']}
+              >
+                {item.label}
+              </a>
+            </li>
+          ))
+        }
+      </ul>
+    </nav>
+  </div>
+</header>
+
+<style>
+  .header {
+    border-bottom: var(--garis);
+    background-color: var(--dasar);
+  }
+
+  .header-dalam {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s5);
+    min-height: var(--tinggi-header);
+  }
+
+  .wordmark {
+    font-family: var(--font-inter);
+    font-weight: 700;
+    font-size: 20px;
+    letter-spacing: -0.02em;
+    color: var(--teks);
+    text-decoration: none;
+    white-space: nowrap;
+  }
+
+  .wordmark:hover {
+    color: var(--aksen);
+  }
+
+  .nav-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: var(--s5);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .nav-tautan {
+    font-family: var(--font-inter);
+    font-weight: 500;
+    font-size: 15px;
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid transparent;
+    padding-bottom: 1px;
+    transition: color var(--transisi), border-color var(--transisi);
+  }
+
+  .nav-tautan:hover,
+  .nav-tautan.aktif {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .nav-tautan[aria-current='page'] {
+    color: var(--aksen);
+  }
+
+  @media (max-width: 860px) {
+    .header-dalam {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--s3);
+      padding-block: var(--s3);
+    }
+
+    .nav-daftar {
+      gap: var(--s3) var(--s4);
+    }
+
+    .nav-tautan {
+      font-size: 14px;
+    }
+  }
+</style>

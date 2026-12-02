@@ -1,0 +1,212 @@
+---
+// Pencarian — integrasi Pagefind UI di /cari/.
+// Sumber kebenaran: docs/02-arsitektur.md §4 (Pagefind dibuat setelah astro build),
+// docs/03-desain.md §6 (form pencarian: border 1px, tanpa radius, tanpa shadow, mono).
+//
+// Di `npm run dev` indeks Pagefind belum ada → UI tidak dimuat, tampil pesan jelas.
+// Gaya Pagefind bawaan ditimpa lewat CSS custom di bawah ini (sudut 0px, tanpa bayangan).
+interface Props {
+  /** Parameter `?q=` dari URL, diteruskan ke Pagefind UI sebagai pencarian awal. */
+  kueri?: string;
+}
+
+const { kueri = '' } = Astro.props;
+---
+
+<section class="pencarian" aria-labelledby="judul-pencarian" data-pencarian>
+  <h2 id="judul-pencarian" class="label-mono">Pencarian</h2>
+
+  <p class="pencarian-petunjuk">
+    Telusuri semua artikel terbit. Indeks dibangun saat build; pencarian berjalan di peramban
+    tanpa mengirim kata kunci ke server.
+  </p>
+
+  <!-- Kotak cadangan untuk lingkungan tanpa JavaScript / dev. -->
+  <noscript>
+    <p class="mono">Pencarian membutuhkan JavaScript. Daftar lengkap ada di <a href="/artikel/">arsip artikel</a>.</p>
+  </noscript>
+
+  <div id="pagefind-ui" class="pagefind-ui" data-kueri={kueri}></div>
+
+  <p class="pencarian-dev mono" hidden>
+    Indeks pencarian dibangun saat build (<code>npm run build</code>) dan belum tersedia di mode dev.
+  </p>
+</section>
+
+<script type="module">
+  const wadah = document.querySelector<HTMLElement>('[data-pencarian]');
+  const target = document.getElementById('pagefind-ui');
+  const pesanDev = wadah?.querySelector<HTMLElement>('.pencarian-dev');
+  const kueriAwal = target?.dataset.kueri ?? '';
+
+  const muat = async () => {
+    // Aset Pagefind hanya ada setelah `astro build && pagefind --site dist`.
+    const adaIndeks = await fetch('/pagefind/pagefind-ui.js', { method: 'HEAD' })
+      .then((r) => r.ok)
+      .catch(() => false);
+
+    if (!adaIndeks || !target) {
+      if (pesanDev) pesanDev.hidden = false;
+      return;
+    }
+
+    await import(/* @vite-ignore */ '/pagefind/pagefind-ui.js');
+
+    const PagefindUI = (window as unknown as {
+      PagefindUI: new (opts: Record<string, unknown>) => unknown;
+    }).PagefindUI;
+
+    if (typeof PagefindUI !== 'function') {
+      if (pesanDev) pesanDev.hidden = false;
+      return;
+    }
+
+    new PagefindUI({
+      element: '#pagefind-ui',
+      showSubResults: true,
+      showImages: false,
+      resetStyles: true,
+      translations: {
+        placeholder: 'Cari artikel…',
+        clear_search: 'Bersihkan',
+        load_more: 'Muat hasil lain',
+        search_label: 'Cari di Pediaversal',
+        filters_label: 'Filter',
+        zero_results: 'Tidak ada hasil untuk [SEARCH_TERM]',
+        many_results: '[COUNT] hasil untuk [SEARCH_TERM]',
+        one_result: '1 hasil untuk [SEARCH_TERM]',
+        alt_search: 'Tidak ada hasil untuk [SEARCH_TERM]. Menampilkan hasil untuk [DIFFERENT_TERM]',
+        search_suggestion: 'Tidak ada hasil untuk [SEARCH_TERM]. Coba salah satu pencarian ini:',
+        searching: 'Mencari [SEARCH_TERM]…',
+      },
+    });
+
+    if (kueriAwal) {
+      const input = target.querySelector<HTMLInputElement>('input[type="search"], input[type="text"]');
+      if (input) {
+        input.value = kueriAwal;
+        input.dispatchEvent(new Event('input', { bubbles: true }));
+      }
+    }
+  };
+
+  muat();
+</script>
+
+<style>
+  .pencarian {
+    max-width: 760px;
+  }
+
+  .pencarian-petunjuk {
+    color: var(--abu);
+    margin-block: var(--s3) var(--s5);
+    max-width: 60ch;
+  }
+
+  .pencarian-dev {
+    margin-top: var(--s4);
+    border: var(--garis);
+    padding: var(--s4);
+  }
+
+  /* --- Timpa gaya Pagefind: 0px, hairline, mono, tanpa shadow -------------- */
+  .pagefind-ui {
+    --pagefind-ui-scale: 1;
+    --pagefind-ui-primary: var(--teks);
+    --pagefind-ui-text: var(--teks);
+    --pagefind-ui-background: var(--dasar);
+    --pagefind-ui-border: var(--hairline);
+    --pagefind-ui-tag: var(--permukaan);
+    --pagefind-ui-border-width: 1px;
+    --pagefind-ui-font: var(--font-inter);
+  }
+
+  /* Pagefind menyuntikkan sudut membulat & bayangan bawaan; reset global tidak menjangkaunya.
+     Aturan di bawah menetralkan keduanya — nilai 0, bukan dekorasi. */
+  .pagefind-ui {
+    --pagefind-ui-border-radius: 0px;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__form),
+  .pagefind-ui :global(.pagefind-ui__search-input),
+  .pagefind-ui :global(.pagefind-ui__result),
+  .pagefind-ui :global(.pagefind-ui__button) {
+    border-radius: 0;
+    filter: none;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__form::before),
+  .pagefind-ui :global(.pagefind-ui__search-clear),
+  .pagefind-ui :global(.pagefind-ui__message) {
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+    color: var(--abu);
+  }
+
+  .pagefind-ui :global(.pagefind-ui__search-input) {
+    border: 1px solid var(--teks);
+    border-bottom: 1px solid var(--hairline);
+    background-color: var(--dasar);
+    color: var(--teks);
+    font-family: var(--font-mono);
+    font-size: var(--t-mono);
+  }
+
+  .pagefind-ui :global(.pagefind-ui__search-input:focus-visible) {
+    outline: 2px solid var(--aksen);
+    outline-offset: 2px;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__result) {
+    border-top: var(--garis);
+    padding-top: var(--s4);
+    margin-top: var(--s4);
+  }
+
+  .pagefind-ui :global(.pagefind-ui__result-title) {
+    font-family: var(--font-inter);
+    font-weight: 700;
+    letter-spacing: -0.02em;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__result-link) {
+    color: var(--teks);
+    text-decoration: none;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__result-link:hover) {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__result-excerpt) {
+    color: var(--abu);
+    font-size: 15px;
+  }
+
+  .pagefind-ui :global(mark) {
+    background-color: var(--permukaan);
+    color: var(--teks);
+    border-bottom: 1px solid var(--aksen);
+    padding: 0;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__button) {
+    border: 1px solid var(--teks);
+    background-color: transparent;
+    color: var(--teks);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    letter-spacing: var(--ls-label);
+    text-transform: uppercase;
+  }
+
+  .pagefind-ui :global(.pagefind-ui__button:hover) {
+    background-color: var(--teks);
+    color: var(--dasar);
+  }
+</style>

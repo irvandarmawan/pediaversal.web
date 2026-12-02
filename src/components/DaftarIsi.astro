@@ -1,0 +1,89 @@
+---
+// DaftarIsi — Table of Contents otomatis dari `headings` hasil render().
+// docs/04-seo-dan-ai.md §3: heading berurutan h2 → h3, tanpa lompat level.
+// docs/03-desain.md §6: label mono kapital, hairline, tanpa dekorasi.
+import type { MarkdownHeading } from 'astro';
+
+interface Props {
+  headings: MarkdownHeading[];
+  /** Judul blok. */
+  judul?: string;
+  class?: string;
+}
+
+const { headings, judul = 'Isi halaman', class: kelas } = Astro.props;
+
+// Hanya h2 & h3, dan tidak menampilkan h3 yatim (tanpa h2 sebelumnya).
+let adaH2 = false;
+const daftar = headings
+  .filter((h) => h.depth === 2 || h.depth === 3)
+  .filter((h) => {
+    if (h.depth === 2) {
+      adaH2 = true;
+      return true;
+    }
+    return adaH2;
+  });
+---
+
+{
+  daftar.length > 1 && (
+    <nav class:list={['daftar-isi', kelas]} aria-labelledby="judul-daftar-isi">
+      <h2 id="judul-daftar-isi" class="label-mono daftar-isi-judul">{judul}</h2>
+      <ol class="daftar-isi-daftar">
+        {daftar.map((h) => (
+          <li class:list={['kedalaman-' + h.depth]}>
+            <a href={`#${h.slug}`}>{h.text}</a>
+          </li>
+        ))}
+      </ol>
+    </nav>
+  )
+}
+
+<style>
+  .daftar-isi {
+    border: var(--garis);
+    border-left: 3px solid var(--aksen);
+    background-color: var(--dasar);
+    padding: var(--s4) var(--s5);
+  }
+
+  .daftar-isi-judul {
+    margin: 0 0 var(--s3);
+    font-weight: 400;
+  }
+
+  .daftar-isi-daftar {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+    font-size: var(--t-mono);
+    line-height: 1.6;
+  }
+
+  .daftar-isi-daftar li + li {
+    margin-top: var(--s2);
+  }
+
+  .daftar-isi-daftar a {
+    color: var(--teks);
+    text-decoration: none;
+  }
+
+  .daftar-isi-daftar a:hover {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+    text-underline-offset: 0.16em;
+  }
+
+  .kedalaman-3 {
+    padding-left: var(--s4);
+    color: var(--abu);
+  }
+
+  .kedalaman-3 a {
+    color: var(--abu);
+  }
+</style>

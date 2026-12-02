@@ -1,0 +1,109 @@
+---
+// Arsip semua artikel — /artikel/  (docs/02-arsitektur.md §3)
+// Terbaru dulu; berpaginasi bila lebih dari 20 artikel.
+import Base from '../../layouts/Base.astro';
+import DaftarArtikel from '../../components/DaftarArtikel.astro';
+import { SITE } from '../../config/site';
+import { daftarArtikel, semuaTag } from '../../lib/artikel';
+import { urlTag } from '../../lib/url';
+
+const PER_HALAMAN = 20;
+const semua = await daftarArtikel();
+const tag = await semuaTag();
+
+const judul = 'Arsip artikel';
+const deskripsi = `Seluruh artikel ${SITE.nama}, terbaru dulu: berita, tutorial, catatan, dan ulasan berbahasa Indonesia.`;
+---
+
+<Base
+  judul={judul}
+  deskripsi={deskripsi.length > 160 ? deskripsi.slice(0, 157) + '…' : deskripsi}
+  remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/artikel/' }]}
+>
+  <section class="wadah halaman-kepala">
+    <p class="label-mono">Arsip · {semua.length} artikel</p>
+    <h1 class="halaman-judul">{judul}</h1>
+    <p class="halaman-lead">
+      Semua artikel terbit, terbaru dulu. Artikel draf tidak pernah tampil di sini.
+    </p>
+  </section>
+
+  <section class="wadah" aria-label="Daftar artikel">
+    <DaftarArtikel
+      artikel={semua.slice(0, PER_HALAMAN)}
+      pesanKosong="Belum ada artikel terbit. Naskah pertama masih disiapkan."
+    />
+    {
+      semua.length > PER_HALAMAN && (
+        <p class="mono catatan-paginasi">
+          Menampilkan {PER_HALAMAN} dari {semua.length} artikel. Paginasi arsip menyusul; gunakan{' '}
+          <a class="tautan-isi" href="/cari/">pencarian</a> untuk artikel lama.
+        </p>
+      )
+    }
+  </section>
+
+  {
+    tag.length > 0 && (
+      <section class="wadah bagian" aria-labelledby="judul-semua-tag">
+        <h2 id="judul-semua-tag" class="label-mono judul-bagian">Semua tag</h2>
+        <ul class="tag-daftar">
+          {tag.map((t) => (
+            <li>
+              <a class="tag-tautan mono" href={urlTag(t.tag)}>
+                #{t.tag} <span class="tag-jumlah">{t.jumlah}</span>
+              </a>
+            </li>
+          ))}
+        </ul>
+      </section>
+    )
+  }
+</Base>
+
+<style>
+  .halaman-kepala {
+    padding-block: var(--s8) var(--s6);
+    border-bottom: var(--garis);
+  }
+
+  .halaman-judul {
+    margin-block: var(--s3) var(--s3);
+  }
+
+  .halaman-lead {
+    font-size: var(--t-lead);
+    line-height: 1.5;
+    color: var(--abu);
+    max-width: 60ch;
+  }
+
+  .catatan-paginasi {
+    margin-top: var(--s4);
+  }
+
+  .tag-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2) var(--s4);
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
+  .tag-tautan {
+    color: var(--teks);
+    text-decoration: none;
+    border-bottom: 1px solid var(--hairline);
+    padding-bottom: 1px;
+  }
+
+  .tag-tautan:hover {
+    color: var(--aksen);
+    border-bottom-color: var(--aksen);
+  }
+
+  .tag-jumlah {
+    color: var(--abu);
+  }
+</style>
