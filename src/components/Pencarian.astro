@@ -129,12 +129,12 @@ const { kueri = '' } = Astro.props;
     --pagefind-ui-border-radius: 0px;
   }
 
-  .pagefind-ui :global(.pagefind-ui__form),
-  .pagefind-ui :global(.pagefind-ui__search-input),
-  .pagefind-ui :global(.pagefind-ui__result),
-  .pagefind-ui :global(.pagefind-ui__button) {
+  .pagefind-ui :global(.pagefind-ui__filter-panel),
+  .pagefind-ui :global(.pagefind-ui__filter-group),
+  .pagefind-ui :global(.pagefind-ui__filter-value) {
     border-radius: 0;
-    filter: none;
+    border: 1px solid var(--hairline);
+    font-family: var(--font-mono);
   }
 
   .pagefind-ui :global(.pagefind-ui__form::before),

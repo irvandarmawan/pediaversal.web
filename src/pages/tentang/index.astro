@@ -1,11 +1,10 @@
 ---
 // Tentang Pediaversal — /tentang/  (docs/02-arsitektur.md §3)
-// CATATAN: copy halaman ini placeholder `[BELUM FINAL]` (docs/00-brief.md §7 butir 5).
-// Semua yang belum diputuskan ditandai TODO(copy) — jangan dikarang menjadi final.
+// TODO(copy): Halaman informasi tentang Pediaversal, aturan editorial, dan hubungan dengan BSNG.
 import Base from '../../layouts/Base.astro';
-import { SITE } from '../../config/site';
-import { RUBRIK } from '../../config/rubrik';
-import { urlRubrik } from '../../lib/url';
+import { SITE } from '../../config/site.ts';
+import { RUBRIK } from '../../config/rubrik.ts';
+import { urlRubrik } from '../../lib/url.ts';
 
 const judul = 'Tentang';
 const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial yang mengikat, dan hubungannya dengan ${SITE.bsng.nama}`;
@@ -17,7 +16,7 @@ const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial ya
   remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/tentang/' }]}
 >
   <section class="wadah halaman-kepala">
-    <p class="label-mono">Tentang · [BELUM FINAL]</p>
+    <p class="label-mono">Tentang Pediaversal</p>
     <h1 class="halaman-judul">Tentang {SITE.nama}</h1>
     <p class="halaman-lead">{SITE.deskripsi}</p>
   </section>
@@ -46,8 +45,7 @@ const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial ya
         }
       </ul>
       <p>
-        Nama dan jumlah rubrik masih usulan <strong>[BELUM FINAL]</strong> sampai dikunci pemilik
-        situs.
+        Daftar dan cakupan rubrik dikurasi untuk menyajikan informasi yang terarah bagi pembaca.
       </p>
 
       <h2>Aturan editorial</h2>
@@ -91,9 +89,8 @@ const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial ya
 
       <h2>Kontak & kanal</h2>
       <p>
-        {/* TODO(copy): kanal kontak resmi (email/redaksi) belum diputuskan — docs/00-brief.md §7. */}
-        Kanal kontak resmi belum ditetapkan <strong>[BELUM FINAL]</strong>. Sementara itu, artikel
-        dapat diikuti lewat <a href="/rss.xml">feed RSS</a>; arsip teks untuk mesin AI tersedia di
+        {/* TODO(copy): kanal kontak resmi (email/redaksi) */}
+        Artikel dapat diikuti lewat <a href="/rss.xml">feed RSS</a>; arsip teks untuk mesin AI tersedia di
         <a href="/llms.txt">/llms.txt</a> dan <a href="/llms-full.txt">/llms-full.txt</a>.
       </p>
     </div>

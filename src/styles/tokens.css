@@ -24,6 +24,8 @@
   --aksen: #0052ff; /* [BELUM FINAL] — docs/00-brief.md §7 butir 2 */
   --hairline: rgba(10, 10, 10, 0.14);
   --permukaan: #f6f6f6;
+  --permukaan-hover: #efefef;
+  --hairline-kuat: rgba(10, 10, 10, 0.28);
   --galat: #a30000;
 
   /* Turunan yang diizinkan. */

@@ -7,30 +7,41 @@ import Base from '../../layouts/Base.astro';
 import DaftarIsi from '../../components/DaftarIsi.astro';
 import PenandaRubrik from '../../components/PenandaRubrik.astro';
 import KartuArtikel from '../../components/KartuArtikel.astro';
-import { SITE } from '../../config/site';
-import { labelRubrik } from '../../config/rubrik';
+import { SITE } from '../../config/site.ts';
+import { labelRubrik } from '../../config/rubrik.ts';
 import {
   artikelTerkait,
   daftarArtikel,
   pastikanSumber,
   statistikArtikel,
   type Artikel,
-} from '../../lib/artikel';
-import { formatTanggal, keIso } from '../../lib/tanggal';
-import { urlArtikel, urlRubrik, urlTag } from '../../lib/url';
+} from '../../lib/artikel.ts';
+import { formatTanggal, keIso } from '../../lib/tanggal.ts';
+import { urlArtikel, urlRubrik, urlTag } from '../../lib/url.ts';
 
 export async function getStaticPaths() {
   const semua = await daftarArtikel();
   // Penjaga editorial: rubrik `berita` wajib punya sumber → tanpa sumber, build gagal.
   for (const a of semua) pastikanSumber(a);
-  return semua.map((artikel) => ({ params: { slug: artikel.id }, props: { artikel } }));
+  return semua.map((artikel, index) => {
+    // daftarArtikel() urut terbaru dulu (descending tanggalTerbit).
+    // prev (lebih baru) ada di index - 1, next (lebih lama) ada di index + 1.
+    const prev = index > 0 ? semua[index - 1] : undefined;
+    const next = index < semua.length - 1 ? semua[index + 1] : undefined;
+    return {
+      params: { slug: artikel.id },
+      props: { artikel, prev, next },
+    };
+  });
 }
 
 interface Props {
   artikel: Artikel;
+  prev?: Artikel;
+  next?: Artikel;
 }
 
-const { artikel } = Astro.props;
+const { artikel, prev, next } = Astro.props;
 const { Content, headings } = await render(artikel);
 const data = artikel.data;
 
@@ -56,6 +67,8 @@ const adaPerubahan =
   remah={remah}
   gambarAlt={data.sampulAlt ?? SITE.ogGambarAlt}
 >
+  <div class="progres-baca" aria-hidden="true"></div>
+
   <article class="artikel">
     <div class="wadah">
       <nav class="remah" aria-label="Breadcrumb">
@@ -68,7 +81,9 @@ const adaPerubahan =
 
       <header class="artikel-kepala">
         <p class="kicker">
-          <PenandaRubrik rubrik={data.rubrik} tertaut={false} />
+          <span data-pagefind-filter="rubrik">
+            <PenandaRubrik rubrik={data.rubrik} tertaut={false} />
+          </span>
           <time datetime={keIso(data.tanggalTerbit)}>{formatTanggal(data.tanggalTerbit)}</time>
           <span aria-hidden="true">·</span>
           <span>{menitBaca} menit baca</span>
@@ -78,9 +93,11 @@ const adaPerubahan =
               <span>Dibantu AI</span>
             </>
           )}
+          <span aria-hidden="true">·</span>
+          <button type="button" class="tombol-salin-tautan mono">Salin tautan</button>
         </p>
 
-        <h1 class="artikel-judul">{data.judul}</h1>
+        <h1 class="artikel-judul" data-pagefind-meta="title">{data.judul}</h1>
         <p class="artikel-lead">{data.deskripsi}</p>
 
         {/* Metadata pindah ke atas judul di mobile (docs/03-desain.md §5). */}
@@ -113,7 +130,7 @@ const adaPerubahan =
       </header>
 
       <div class="artikel-grid">
-        <div class="artikel-utama">
+        <div class="artikel-utama" data-pagefind-body>
           <DaftarIsi headings={headings} judul="Isi artikel" class="toc-atas" />
 
           <div class="prose">
@@ -183,6 +200,14 @@ const adaPerubahan =
         </div>
 
         <aside class="artikel-meta" aria-label="Metadata dan artikel terkait">
+          {
+            headings.filter((h) => h.depth === 2 || h.depth === 3).length > 1 && (
+              <section class="meta-blok toc-desktop">
+                <DaftarIsi headings={headings} judul="Daftar isi" class="toc-sidebar" />
+              </section>
+            )
+          }
+
           <section class="meta-blok">
             <p class="label-mono meta-judul">Meta</p>
             <dl>
@@ -256,12 +281,35 @@ const adaPerubahan =
           }
         </aside>
       </div>
+
+      <nav class="navigasi-artikel" aria-label="Navigasi Artikel" data-pagefind-ignore>
+        <div class="nav-item nav-prev">
+          {prev ? (
+            <a href={urlArtikel(prev.id)}>
+              <span class="nav-label mono">← Artikel Sebelumnya</span>
+              <span class="nav-judul">{prev.data.judul}</span>
+            </a>
+          ) : (
+            <span class="nav-kosong"></span>
+          )}
+        </div>
+        <div class="nav-item nav-next">
+          {next ? (
+            <a href={urlArtikel(next.id)}>
+              <span class="nav-label mono">Artikel Berikutnya →</span>
+              <span class="nav-judul">{next.data.judul}</span>
+            </a>
+          ) : (
+            <span class="nav-kosong"></span>
+          )}
+        </div>
+      </nav>
     </div>
   </article>
 
   {
     terkait.length > 0 && (
-      <section class="wadah bagian" aria-labelledby="judul-terkait">
+      <section class="wadah bagian" aria-labelledby="judul-terkait" data-pagefind-ignore>
         <h2 id="judul-terkait" class="label-mono judul-bagian">Artikel terkait</h2>
         <div class="daftar-terkait">
           {terkait.map((a) => (
@@ -273,7 +321,161 @@ const adaPerubahan =
   }
 </Base>
 
+<script>
+  // (a) Update .progres-baca saat scroll (hormati prefers-reduced-motion)
+  const progres = document.querySelector('.progres-baca') as HTMLElement;
+  const prefersReduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+
+  if (progres && !prefersReduced) {
+    window.addEventListener('scroll', () => {
+      const scrollTop = window.scrollY;
+      const docHeight = document.documentElement.scrollHeight - document.documentElement.clientHeight;
+      const progress = docHeight > 0 ? (scrollTop / docHeight) * 100 : 0;
+      progres.style.width = `${progress}%`;
+    }, { passive: true });
+  }
+
+  // (b) Menyuntikkan tombol "Salin" pada setiap .prose pre
+  document.querySelectorAll('.prose pre').forEach((pre) => {
+    if (pre.querySelector('.tombol-salin-kode')) return;
+    pre.style.position = 'relative';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'tombol-salin-kode mono';
+    btn.textContent = 'Salin';
+    btn.addEventListener('click', async () => {
+      const code = pre.querySelector('code');
+      const text = code ? code.innerText : pre.innerText;
+      try {
+        await navigator.clipboard.writeText(text);
+        btn.textContent = 'Tersalin';
+        setTimeout(() => {
+          btn.textContent = 'Salin';
+        }, 1500);
+      } catch {
+        btn.textContent = 'Gagal';
+        setTimeout(() => {
+          btn.textContent = 'Salin';
+        }, 1500);
+      }
+    });
+    pre.appendChild(btn);
+  });
+
+  // (c) Handler tombol .tombol-salin-tautan
+  document.querySelectorAll('.tombol-salin-tautan').forEach((btn) => {
+    btn.addEventListener('click', async () => {
+      const url = window.location.href;
+      try {
+        await navigator.clipboard.writeText(url);
+        const original = btn.textContent;
+        btn.textContent = 'Tersalin';
+        setTimeout(() => {
+          btn.textContent = original;
+        }, 1500);
+      } catch {
+        const original = btn.textContent;
+        btn.textContent = 'Gagal';
+        setTimeout(() => {
+          btn.textContent = original;
+        }, 1500);
+      }
+    });
+  });
+
+  // (d) IntersectionObserver untuk menandai tautan TOC yang sedang aktif
+  const observerOptions = {
+    root: null,
+    rootMargin: '0px 0px -60% 0px',
+    threshold: 0,
+  };
+
+  const headings = document.querySelectorAll('.prose h2, .prose h3');
+  const tocLinks = document.querySelectorAll('.daftar-isi a');
+
+  if (headings.length > 0 && tocLinks.length > 0) {
+    const headingMap = new Map();
+    headings.forEach((h) => headingMap.set(h.id, h));
+
+    const observer = new IntersectionObserver((entries) => {
+      entries.forEach((entry) => {
+        if (entry.isIntersecting) {
+          const id = entry.target.id;
+          tocLinks.forEach((link) => {
+            const href = link.getAttribute('href');
+            if (href === `#${id}`) {
+              link.classList.add('aktif');
+            } else {
+              link.classList.remove('aktif');
+            }
+          });
+        }
+      });
+    }, observerOptions);
+
+    headings.forEach((h) => observer.observe(h));
+  }
+</script>
+
 <style>
+  .progres-baca {
+    position: fixed;
+    top: 0;
+    left: 0;
+    height: 2px;
+    background-color: var(--aksen);
+    width: 0%;
+    z-index: 60;
+    transition: width 0.1s linear;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    .progres-baca {
+      display: none;
+    }
+  }
+
+  .tombol-salin-tautan {
+    background: none;
+    border: var(--garis);
+    padding: 0.1em var(--s2);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    color: var(--abu);
+    cursor: pointer;
+    text-transform: uppercase;
+  }
+
+  .tombol-salin-tautan:hover {
+    color: var(--aksen);
+    border-color: var(--aksen);
+  }
+
+  :global(.tombol-salin-kode) {
+    position: absolute;
+    top: var(--s2);
+    right: var(--s2);
+    background: var(--dasar);
+    border: var(--garis);
+    padding: 0.2em var(--s2);
+    font-family: var(--font-mono);
+    font-size: var(--t-label);
+    color: var(--abu);
+    cursor: pointer;
+    text-transform: uppercase;
+    z-index: 10;
+  }
+
+  :global(.tombol-salin-kode:hover) {
+    color: var(--aksen);
+    border-color: var(--aksen);
+  }
+
+  :global(.daftar-isi a.aktif) {
+    color: var(--aksen) !important;
+    font-weight: 500;
+  }
+
   .remah {
     padding-block: var(--s4) 0;
     font-family: var(--font-mono);
@@ -348,204 +550,249 @@ const adaPerubahan =
   @media (max-width: 959px) {
     .artikel-grid {
       grid-template-columns: minmax(0, 1fr);
-      gap: var(--s6);
+      gap: 0;
     }
 
-    .artikel-meta {
-      display: none;
-    }
-
-    .meta-mobile {
-      display: grid;
-      grid-template-columns: repeat(2, minmax(0, 1fr));
-      gap: var(--s3) var(--s5);
-      margin-top: var(--s5);
-      border-top: var(--garis);
-      padding-top: var(--s4);
-    }
-
-    .meta-mobile dt {
-      font-family: var(--font-mono);
-      font-size: var(--t-label);
-      letter-spacing: var(--ls-label);
-      text-transform: uppercase;
-      color: var(--abu);
-    }
-
-    .meta-mobile dd {
-      margin: 0;
-      font-size: 15px;
+    .meta-desktop {
+      display: none !important;
     }
   }
 
-  .toc-atas {
-    margin-bottom: var(--s6);
+  @media (min-width: 960px) {
+    .meta-mobile {
+      display: none !important;
+    }
+
+    .toc-atas {
+      display: none !important;
+    }
+  }
+
+  .artikel-utama {
+    min-width: 0;
   }
 
   .artikel-meta {
-    border-left: var(--garis);
-    padding-left: var(--s5);
     position: sticky;
-    top: var(--s5);
+    top: var(--s6);
+    display: flex;
+    flex-direction: column;
+    gap: var(--s6);
+    font-size: var(--t-body-kecil);
   }
 
-  .meta-blok + .meta-blok {
-    margin-top: var(--s5);
-    border-top: var(--garis);
-    padding-top: var(--s4);
+  .meta-blok {
+    border: var(--garis);
+    background-color: var(--dasar);
+    padding: var(--s4);
   }
 
   .meta-judul {
-    display: block;
     margin-bottom: var(--s3);
-    font-weight: 400;
+    color: var(--abu);
+    border-bottom: var(--garis);
+    padding-bottom: var(--s2);
   }
 
-  .artikel-meta dl {
-    display: grid;
+  .meta-blok dl {
+    margin: 0;
+    display: flex;
+    flex-direction: column;
     gap: var(--s3);
   }
 
-  .artikel-meta dt {
-    font-family: var(--font-mono);
-    font-size: var(--t-label);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
+  .meta-blok div {
+    display: flex;
+    justify-content: space-between;
+    gap: var(--s3);
+  }
+
+  .meta-blok dt {
     color: var(--abu);
   }
 
-  .artikel-meta dd {
+  .meta-blok dd {
     margin: 0;
-    font-size: 15px;
-    line-height: 1.4;
-  }
-
-  .tag-daftar {
-    display: flex;
-    flex-wrap: wrap;
-    gap: var(--s2) var(--s3);
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
-  .tag-tautan {
-    color: var(--teks);
-    text-decoration: none;
-    border-bottom: 1px solid var(--hairline);
-    padding-bottom: 1px;
-  }
-
-  .tag-tautan:hover {
-    color: var(--aksen);
-    border-bottom-color: var(--aksen);
+    text-align: right;
+    font-family: var(--font-mono);
   }
 
   .meta-sumber,
   .meta-terkait {
-    margin: 0;
-    padding: 0;
     list-style: none;
-    font-size: 15px;
-    line-height: 1.45;
+    padding: 0;
+    margin: 0;
+    display: flex;
+    flex-direction: column;
+    gap: var(--s3);
   }
 
-  .meta-sumber li + li,
-  .meta-terkait li + li {
-    margin-top: var(--s3);
-  }
-
-  .meta-sumber a,
-  .meta-terkait a {
+  .meta-sumber li a,
+  .meta-terkait li a {
     color: var(--teks);
     text-decoration: none;
-    border-bottom: 1px solid var(--hairline);
+    display: block;
   }
 
-  .meta-sumber a:hover,
-  .meta-terkait a:hover {
+  .meta-sumber li a:hover,
+  .meta-terkait li a:hover {
     color: var(--aksen);
-    border-bottom-color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
   }
 
   .meta-terkait .mono {
     display: block;
-    margin-top: var(--s1);
     font-size: var(--t-label);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
+    color: var(--abu);
+    margin-top: 0.1em;
   }
 
   .catatan-bsng {
-    margin-top: var(--s6);
-    border-top: var(--garis);
-    padding-top: var(--s4);
-    font-family: var(--font-mono);
-    font-size: var(--t-mono);
+    border: var(--garis);
+    background-color: var(--dasar);
+    padding: var(--s4) var(--s5);
+    margin-block: var(--s6);
+    font-style: italic;
     color: var(--abu);
   }
 
   .blok {
-    margin-top: var(--s7);
-    background-color: var(--permukaan);
+    border: var(--garis);
     padding: var(--s5);
-  }
-
-  .blok--sumber {
-    border-left: 3px solid var(--aksen);
-  }
-
-  .blok--koreksi {
-    border-left: 3px solid var(--galat);
-  }
-
-  .blok--perubahan {
-    border-left: 1px solid var(--hairline);
+    margin-block: var(--s6);
+    background-color: var(--dasar);
   }
 
   .blok-judul {
     font-family: var(--font-mono);
     font-size: var(--t-label);
-    font-weight: 400;
     letter-spacing: var(--ls-label);
     text-transform: uppercase;
+    margin: 0 0 var(--s3);
     color: var(--abu);
-    margin-bottom: var(--s3);
   }
 
   .blok-daftar {
     margin: 0;
     padding-left: var(--s5);
-    font-size: 15px;
-    line-height: 1.55;
   }
 
   .blok-daftar li + li {
     margin-top: var(--s2);
   }
 
-  .blok-daftar a {
-    color: var(--aksen);
-    text-decoration: underline;
-    text-decoration-thickness: 1px;
-    text-underline-offset: 0.18em;
-  }
-
-  .blok-daftar a:hover {
-    text-decoration: none;
-  }
-
   .pengakuan-ai {
-    margin-top: var(--s5);
+    font-size: var(--t-label);
+    color: var(--abu);
+    padding: var(--s3) var(--s4);
+    border: var(--garis);
+    background-color: var(--dasar);
+    margin-block: var(--s6);
   }
 
   .artikel-kaki {
-    margin-top: var(--s7);
     border-top: var(--garis);
-    padding-top: var(--s4);
+    padding-block-top: var(--s5);
+    margin-top: var(--s8);
   }
 
-  .artikel-kaki .label-mono {
-    margin-bottom: var(--s2);
+  .tag-daftar {
+    display: flex;
+    flex-wrap: wrap;
+    gap: var(--s2);
+    list-style: none;
+    margin: var(--s2) 0 0;
+    padding: 0;
+  }
+
+  .tag-tautan {
+    display: inline-block;
+    border: var(--garis);
+    padding: 0.2em var(--s3);
+    background-color: var(--dasar);
+    color: var(--abu);
+    text-decoration: none;
+  }
+
+  .tag-tautan:hover {
+    color: var(--aksen);
+    border-color: var(--aksen);
+  }
+
+  .navigasi-artikel {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: var(--s4);
+    margin-block: var(--s8);
+    border-top: var(--garis);
+    padding-top: var(--s6);
+  }
+
+  .nav-item a {
+    display: flex;
+    flex-direction: column;
+    gap: var(--s2);
+    padding: var(--s4);
+    border: var(--garis);
+    background-color: var(--dasar);
+    text-decoration: none;
+    color: var(--teks);
+    height: 100%;
+  }
+
+  .nav-item a:hover {
+    border-color: var(--aksen);
+  }
+
+  .nav-item a:hover .nav-judul {
+    color: var(--aksen);
+    text-decoration: underline;
+    text-decoration-thickness: 1px;
+  }
+
+  .nav-label {
+    font-size: var(--t-label);
+    color: var(--abu);
+    text-transform: uppercase;
+  }
+
+  .nav-judul {
+    font-weight: 500;
+  }
+
+  .nav-next a {
+    text-align: right;
+  }
+
+  @media (max-width: 640px) {
+    .navigasi-artikel {
+      grid-template-columns: 1fr;
+    }
+    .nav-next a {
+      text-align: left;
+    }
+  }
+
+  .bagian {
+    padding-block: var(--s8);
+    border-top: var(--garis);
+  }
+
+  .judul-bagian {
+    margin-bottom: var(--s5);
+    color: var(--abu);
+  }
+
+  .daftar-terkait {
+    display: grid;
+    grid-template-columns: repeat(3, 1fr);
+    gap: var(--s6);
+  }
+
+  @media (max-width: 800px) {
+    .daftar-terkait {
+      grid-template-columns: 1fr;
+    }
   }
 </style>

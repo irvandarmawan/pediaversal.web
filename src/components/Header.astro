@@ -1,14 +1,10 @@
 ---
-// Header — wordmark kiri, nav kanan, hairline bawah.
-// docs/03-desain.md §6: tinggi 72px, hairline bawah, wordmark Inter 700, nav Inter 500.
-// Daftar rubrik dibaca dari src/config/rubrik.ts — jangan menulis ulang di sini.
-// Responsif tanpa JavaScript: nav dibungkus dan dipindah ke baris kedua di layar sempit.
+// Header — Top utility bar + Sticky main bar with responsive mobile menu toggle, search focus shortcut, and pagefind-ignore.
 import { SITE } from '../config/site';
 import { RUBRIK } from '../config/rubrik';
 import { urlRubrik } from '../lib/url';
 
 interface Props {
-  /** Path aktif untuk menandai nav (`Astro.url.pathname`). */
   path?: string;
 }
 
@@ -23,42 +19,151 @@ const nav = [
 const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(href));
 ---
 
-<header class="header">
-  <div class="wadah header-dalam">
-    <a class="wordmark" href="/" aria-label={`${SITE.nama} — beranda`}>{SITE.nama}</a>
+<header class="header-wrapper" data-pagefind-ignore>
+  <!-- Top utility bar -->
+  <div class="header-atas">
+    <div class="wadah header-atas-dalam">
+      <span class="label-mono header-info-teks">
+        PEDIAVERSAL &middot; RINGKAS, FAKTUAL, SUMBER WAJIB
+      </span>
+      <div class="header-atas-kanan">
+        <a href="/rss.xml" class="tautan-meta">RSS</a>
+        <span class="pemisah-titik">&middot;</span>
+        <a href="/llms.txt" class="tautan-meta">llms.txt</a>
+        <span class="pemisah-titik">&middot;</span>
+        <a href={SITE.bsng.url} class="tautan-meta" target="_blank" rel="noopener">BSNG. &nearr;</a>
+      </div>
+    </div>
+  </div>
 
-    <nav class="nav" aria-label="Navigasi utama">
-      <ul class="nav-daftar">
-        {
-          nav.map((item) => (
-            <li>
-              <a
-                href={item.href}
-                aria-current={aktif(item.href) ? 'page' : undefined}
-                class:list={['nav-tautan', aktif(item.href) && 'aktif']}
-              >
-                {item.label}
-              </a>
-            </li>
-          ))
-        }
-      </ul>
-    </nav>
+  <!-- Main header bar -->
+  <div class="header">
+    <div class="wadah header-dalam">
+      <div class="wordmark-wrap">
+        <a class="wordmark" href="/" aria-label={`${SITE.nama} — beranda`}>
+          <span class="wordmark-kotak" aria-hidden="true"></span>
+          <span>{SITE.nama}</span>
+        </a>
+      </div>
 
-    <form class="header-cari" action="/cari/" method="get" role="search">
-      <input
-        class="header-cari-input"
-        type="search"
-        name="q"
-        placeholder="Cari artikel…"
-        aria-label="Cari artikel di Pediaversal"
-      />
-      <button class="header-cari-tombol" type="submit">Cari</button>
-    </form>
+      <button
+        class="nav-toggle"
+        type="button"
+        aria-expanded="false"
+        aria-controls="nav-menu"
+        aria-label="Buka navigasi"
+      >
+        <span class="nav-toggle-teks">Menu</span>
+      </button>
+
+      <div class="header-nav-cari-wrap" id="nav-menu">
+        <nav class="nav" aria-label="Navigasi utama">
+          <ul class="nav-daftar">
+            {
+              nav.map((item) => (
+                <li>
+                  <a
+                    href={item.href}
+                    aria-current={aktif(item.href) ? 'page' : undefined}
+                    class:list={['nav-tautan', aktif(item.href) && 'aktif']}
+                  >
+                    {item.label}
+                  </a>
+                </li>
+              ))
+            }
+          </ul>
+        </nav>
+
+        <form class="header-cari" action="/cari/" method="get" role="search">
+          <input
+            class="header-cari-input"
+            type="search"
+            name="q"
+            placeholder="Cari… (/)"
+            aria-label="Cari artikel di Pediaversal"
+          />
+          <button class="header-cari-tombol" type="submit">Cari</button>
+        </form>
+      </div>
+    </div>
   </div>
 </header>
 
+<script>
+  // Mobile menu toggle
+  const toggleBtn = document.querySelector('.nav-toggle');
+  const navCariWrap = document.getElementById('nav-menu');
+  if (toggleBtn && navCariWrap) {
+    toggleBtn.addEventListener('click', () => {
+      const expanded = toggleBtn.getAttribute('aria-expanded') === 'true';
+      toggleBtn.setAttribute('aria-expanded', String(!expanded));
+      navCariWrap.classList.toggle('terbuka', !expanded);
+      const textSpan = toggleBtn.querySelector('.nav-toggle-teks');
+      if (textSpan) {
+        textSpan.textContent = expanded ? 'Menu' : 'Tutup';
+      }
+    });
+  }
+
+  // Keyboard shortcut '/' to focus search input
+  window.addEventListener('keydown', (e) => {
+    if (e.key === '/' && document.activeElement?.tagName !== 'INPUT' && document.activeElement?.tagName !== 'TEXTAREA') {
+      e.preventDefault();
+      const searchInput = document.querySelector('.header-cari-input') as HTMLInputElement;
+      if (searchInput) {
+        searchInput.focus();
+        searchInput.select();
+      }
+    }
+  });
+</script>
+
 <style>
+  .header-wrapper {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    background-color: var(--dasar);
+  }
+
+  .header-atas {
+    border-bottom: var(--garis);
+    background-color: var(--permukaan);
+    font-family: var(--font-mono);
+    font-size: 11px;
+    padding-block: 6px;
+  }
+
+  .header-atas-dalam {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: var(--s4);
+  }
+
+  .header-atas-kanan {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
+    color: var(--abu);
+  }
+
+  .tautan-meta {
+    color: var(--abu);
+    text-decoration: none;
+    transition: color var(--transisi);
+  }
+
+  .tautan-meta:hover {
+    color: var(--aksen);
+    text-decoration: underline;
+  }
+
+  .pemisah-titik {
+    color: var(--abu);
+  }
+
   .header {
     border-bottom: var(--garis);
     background-color: var(--dasar);
@@ -72,7 +177,15 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
     min-height: var(--tinggi-header);
   }
 
+  .wordmark-wrap {
+    display: flex;
+    align-items: center;
+  }
+
   .wordmark {
+    display: flex;
+    align-items: center;
+    gap: var(--s2);
     font-family: var(--font-inter);
     font-weight: 700;
     font-size: 20px;
@@ -82,8 +195,21 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
     white-space: nowrap;
   }
 
+  .wordmark-kotak {
+    width: 8px;
+    height: 8px;
+    background-color: var(--aksen);
+    display: inline-block;
+  }
+
   .wordmark:hover {
     color: var(--aksen);
+  }
+
+  .header-nav-cari-wrap {
+    display: flex;
+    align-items: center;
+    gap: var(--s5);
   }
 
   .nav-daftar {
@@ -115,6 +241,18 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
 
   .nav-tautan[aria-current='page'] {
     color: var(--aksen);
+  }
+
+  .nav-toggle {
+    display: none;
+    border: 1px solid var(--teks);
+    background: transparent;
+    color: var(--teks);
+    font-family: var(--font-mono);
+    font-size: 12px;
+    text-transform: uppercase;
+    padding: 4px 10px;
+    cursor: pointer;
   }
 
   .header-cari {
@@ -169,36 +307,48 @@ const aktif = (href: string) => (href === '/' ? path === '/' : path.startsWith(h
     color: var(--dasar);
   }
 
-  @media (max-width: 980px) {
-    .header-dalam {
-      flex-wrap: wrap;
-      gap: var(--s3);
-      padding-block: var(--s3);
-    }
-
-    .nav {
-      order: 3;
-      width: 100%;
-    }
-
-    .nav-daftar {
-      gap: var(--s3) var(--s4);
-    }
-
-    .nav-tautan {
-      font-size: 14px;
-    }
-
-    .header-cari {
-      order: 2;
-      margin-left: auto;
+  @media (max-width: 640px) {
+    .header-info-teks {
+      font-size: 10px;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
     }
   }
 
-  @media (max-width: 540px) {
+  @media (max-width: 860px) {
+    .nav-toggle {
+      display: inline-block;
+    }
+
+    .header-nav-cari-wrap {
+      display: none;
+      position: absolute;
+      top: 100%;
+      left: 0;
+      right: 0;
+      background-color: var(--dasar);
+      border-bottom: var(--garis);
+      flex-direction: column;
+      align-items: flex-start;
+      padding: var(--s5) var(--pad-wadah);
+      gap: var(--s5);
+      box-shadow: none;
+    }
+
+    .header-nav-cari-wrap.terbuka {
+      display: flex;
+    }
+
+    .nav-daftar {
+      flex-direction: column;
+      align-items: flex-start;
+      gap: var(--s3);
+      width: 100%;
+    }
+
     .header-cari {
       width: 100%;
-      margin-left: 0;
     }
 
     .header-cari-input {

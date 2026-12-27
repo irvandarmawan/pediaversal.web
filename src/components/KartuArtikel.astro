@@ -6,7 +6,7 @@
 import { formatHari, formatBulanTahun, keIso, formatTanggal } from '../lib/tanggal';
 import { labelRubrik } from '../config/rubrik';
 import { hitungKata, hitungMenitBaca } from '../lib/teks';
-import { urlArtikel, urlRubrik } from '../lib/url';
+import { urlArtikel, urlRubrik, urlTag } from '../lib/url';
 import type { Artikel } from '../lib/artikel';
 
 interface Props {
@@ -46,7 +46,7 @@ const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
     <p class="kartu-deskripsi">{deskripsi}</p>
 
     <ul class="kartu-tag" aria-label="Tag artikel">
-      {tag.map((t) => <li>#{t}</li>)}
+      {tag.map((t) => <li><a href={urlTag(t)}>#{t}</a></li>)}
     </ul>
   </div>
 </article>
@@ -59,6 +59,11 @@ const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
     border-top: var(--garis);
     border-bottom: var(--garis);
     padding-block: var(--s5);
+    transition: background-color var(--transisi);
+  }
+
+  .kartu:hover {
+    background-color: var(--permukaan);
   }
 
   .kartu + .kartu {
@@ -145,8 +150,15 @@ const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
     color: var(--abu);
   }
 
-  .kartu-tag :global(li) {
-    list-style: none;
+  .kartu-tag a {
+    color: var(--abu);
+    text-decoration: none;
+    transition: color var(--transisi);
+  }
+
+  .kartu-tag a:hover {
+    color: var(--aksen);
+    text-decoration: underline;
   }
 
   .kartu--ringkas {

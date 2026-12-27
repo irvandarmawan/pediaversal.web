@@ -270,6 +270,18 @@ hr {
   color: var(--dasar);
 }
 
+.tombol--utama {
+  background-color: var(--teks);
+  color: var(--dasar);
+  border: 1px solid var(--teks);
+}
+
+.tombol--utama:hover {
+  background-color: var(--aksen);
+  border-color: var(--aksen);
+  color: var(--dasar);
+}
+
 /* --- Prose artikel ------------------------------------------------------- */
 .prose {
   font-size: var(--t-body);
@@ -340,6 +352,7 @@ hr {
   overflow-x: auto;
   font-size: 14px;
   line-height: 1.6;
+  position: relative;
 }
 
 .prose pre code {
@@ -352,6 +365,9 @@ hr {
 .prose table {
   border: var(--garis);
   font-size: var(--t-mono);
+  display: block;
+  overflow-x: auto;
+  max-width: 100%;
 }
 
 .prose caption {
@@ -408,5 +424,27 @@ hr {
     transition-duration: 0.01ms !important;
     animation-duration: 0.01ms !important;
     animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  .header,
+  .footer,
+  .tombol-salin-kode,
+  .progres-baca,
+  .remah,
+  .artikel-meta-sidebar,
+  .nav-toggle {
+    display: none !important;
+  }
+
+  body {
+    background: #ffffff !important;
+    color: #000000 !important;
+  }
+
+  .prose a {
+    color: #000000 !important;
+    text-decoration: underline !important;
   }
 }

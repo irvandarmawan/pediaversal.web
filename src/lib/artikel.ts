@@ -7,7 +7,7 @@
 // - Urutan selalu tanggalTerbit terbaru dulu; seri dipecah id menurun agar build deterministik.
 // - Rubrik yang kosong tetap dikembalikan oleh `semuaRubrik()` supaya /rubrik/ tidak 404.
 import { getCollection, type CollectionEntry } from 'astro:content';
-import { RUBRIK, labelRubrik, type Rubrik } from '../config/rubrik';
+import { RUBRIK, labelRubrik, type Rubrik } from '../config/rubrik.ts';
 import { hitungKata, hitungMenitBaca } from './teks';
 
 export type Artikel = CollectionEntry<'artikel'>;

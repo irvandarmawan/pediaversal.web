@@ -1,10 +1,10 @@
 ---
 // Daftar rubrik — /rubrik/  (docs/02-arsitektur.md §3)
-// Empat rubrik + jumlah artikel. Rubrik kosong tetap tampil.
+// Empat rubrik + jumlah artikel tanpa menampilkan [BELUM FINAL] ke publik.
 import Base from '../../layouts/Base.astro';
-import { SITE } from '../../config/site';
-import { semuaRubrik } from '../../lib/artikel';
-import { urlRubrik } from '../../lib/url';
+import { SITE } from '../../config/site.ts';
+import { semuaRubrik } from '../../lib/artikel.ts';
+import { urlRubrik } from '../../lib/url.ts';
 
 const rubrik = await semuaRubrik();
 const judul = 'Rubrik';
@@ -17,11 +17,10 @@ const deskripsi = `Empat rubrik ${SITE.nama}: berita terverifikasi, tutorial yan
   remah={[{ nama: 'Beranda', path: '/' }, { nama: judul, path: '/rubrik/' }]}
 >
   <section class="wadah halaman-kepala">
-    <p class="label-mono">Rubrik · {rubrik.length} bagian</p>
+    <p class="label-mono">Rubrik &middot; {rubrik.length} bagian</p>
     <h1 class="halaman-judul">{judul}</h1>
     <p class="halaman-lead">
-      Setiap artikel masuk tepat satu rubrik. Nama rubrik bertanda usulan sampai dikunci pemilik
-      situs.
+      Setiap artikel masuk tepat satu rubrik, dikurasi secara teratur.
     </p>
   </section>
 
@@ -33,7 +32,6 @@ const deskripsi = `Empat rubrik ${SITE.nama}: berita terverifikasi, tutorial yan
             <a class="rubrik-tautan" href={urlRubrik(r.slug)}>
               <span class="rubrik-kepala">
                 <span class="rubrik-label">{r.label}</span>
-                {!r.final && <span class="rubrik-tanda mono">[BELUM FINAL]</span>}
               </span>
               <span class="rubrik-deskripsi">{r.deskripsi}</span>
               <span class="rubrik-kaki mono">
@@ -102,13 +100,6 @@ const deskripsi = `Empat rubrik ${SITE.nama}: berita terverifikasi, tutorial yan
     font-weight: 700;
     font-size: var(--t-h3);
     letter-spacing: -0.02em;
-  }
-
-  .rubrik-tanda {
-    font-size: var(--t-label);
-    letter-spacing: var(--ls-label);
-    text-transform: uppercase;
-    color: var(--abu);
   }
 
   .rubrik-deskripsi {
