@@ -49,11 +49,11 @@
   --ls-judul: -0.02em;
   --ls-label: 0.12em;
 
-  /* Lebar baca. */
+  /* Lebar baca & wadah penuh. */
   --lebar-isi: 68ch;
-  --lebar-meta: 220px;
-  --lebar-wadah: 1200px;
-  --pad-wadah: clamp(20px, 5vw, 56px);
+  --lebar-meta: 260px;
+  --lebar-wadah: 100%;
+  --pad-wadah: clamp(16px, 2.5vw, 36px);
 
   /* --- Spasi (skala 4px) ---------------------------------------------------- */
   --s1: 4px;

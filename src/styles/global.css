@@ -283,11 +283,11 @@ hr {
 }
 
 /* --- Prose artikel ------------------------------------------------------- */
-.prose {
-  font-size: var(--t-body);
-  line-height: var(--lh-body);
-  max-width: var(--lebar-isi);
-}
+  .prose {
+    font-size: var(--t-body);
+    line-height: var(--lh-body);
+    max-width: 82ch;
+  }
 
 .prose > * + * {
   margin-top: var(--s5);
