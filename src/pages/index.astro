@@ -1,6 +1,7 @@
 ---
 // Beranda — /  (docs/02-arsitektur.md §3)
 // Editorial Lead Grid (12 kolom), Rubrik 4 kolom rapi, Terbaru dengan Filter Rubrik Interaktif, Tag & Tentang.
+import { Image } from 'astro:assets';
 import Base from '../layouts/Base.astro';
 import KartuArtikel from '../components/KartuArtikel.astro';
 import PenandaRubrik from '../components/PenandaRubrik.astro';
@@ -48,6 +49,20 @@ const judulDokumen = `${SITE.nama} — berita, tutorial, catatan, dan ulasan ber
               <a href={urlArtikel(unggulan.id)}>{unggulan.data.judul}</a>
             </h1>
             <p class="unggulan-deskripsi">{unggulan.data.deskripsi}</p>
+            {
+              unggulan.data.sampul && (
+                <a class="unggulan-sampul" href={urlArtikel(unggulan.id)} tabindex="-1" aria-hidden="true">
+                  <Image
+                    src={unggulan.data.sampul}
+                    alt={unggulan.data.sampulAlt ?? unggulan.data.judul}
+                    width={1200}
+                    height={675}
+                    loading="eager"
+                    decoding="async"
+                  />
+                </a>
+              )
+            }
             <a class="tombol tombol--utama" href={urlArtikel(unggulan.id)}>Baca artikel &rarr;</a>
           </article>
         ) : (
@@ -261,6 +276,19 @@ const judulDokumen = `${SITE.nama} — berita, tutorial, catatan, dan ulasan ber
     font-size: var(--t-lead);
     line-height: 1.55;
     margin-bottom: var(--s5);
+  }
+
+  .unggulan-sampul {
+    display: block;
+    border: var(--garis);
+    margin-bottom: var(--s5);
+    background-color: var(--dasar);
+  }
+
+  .unggulan-sampul img {
+    width: 100%;
+    height: auto;
+    display: block;
   }
 
   .editorial-intro {

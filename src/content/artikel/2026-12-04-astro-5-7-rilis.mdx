@@ -2,9 +2,13 @@
 judul: Astro 5.7 Rilis dengan Router Server Lebih Ringkas
 deskripsi: Astro 5.7.10 membawa penyederhanaan API router server dan perbaikan build MDX. Ini yang berubah dan siapa yang terpengaruh.
 tanggalTerbit: 2026-12-04
+tanggalPerbarui: 2026-12-27
+catatanPerubahan: Menambah matriks dampak mode server vs statis, diagram verifikasi, dan langkah pemeriksaan lockfile.
 rubrik: berita
 tag: [astro, rilis, web]
 penulis: Pediaversal
+sampul: ../../assets/artikel/sampul-03-astro-57.png
+sampulAlt: Sampul berita Astro 5.7 Rilis dengan Router Server Lebih Ringkas menampilkan ringkasan perubahan router, MDX, dan proyek statis.
 sumber:
   - tautan: https://docs.astro.build/en/guides/upgrade-to/v5/
     label: Astro Docs — Upgrade to v5
@@ -12,31 +16,52 @@ sumber:
     label: GitHub — withastro/astro releases
   - tautan: https://docs.astro.build/en/guides/integrations-guide/mdx/
     label: Astro Docs — @astrojs/mdx
-bantuanAI: false
+bantuanAI: true
 ---
 
-Astro 5.7.10 tersedia sebagai rilis stabil pada 1 Desember 2026 dan bisa dipasang dengan `npm install astro@5.7.10`. Rilis ini menyederhanakan cara proyek server menangani permintaan di level router, memperbaiki sejumlah kasus build MDX, dan tidak mengubah format konten Content Collections. Proyek statis seperti blog ini tidak wajib melakukan perubahan kode.
+Astro 5.7.10 tersedia sebagai rilis stabil di registri npm dan dapat dipasang lewat perintah `npm install astro@5.7.10`. Rilis minor ini menyederhanakan cara proyek dengan mode rendering server menangani permintaan di level router, memperbaiki sejumlah kasus build pada integrasi MDX, dan mempertahankan kompatibilitas penuh terhadap format Content Collections. Bagi proyek statis murni seperti blog editorial ini, pembaruan dapat dilakukan tanpa memaksa perubahan kode di halaman maupun konten.
 
-## Apa yang berubah
+![Matriks dampak rilis Astro 5.7.10 antara proyek server dan proyek statis](../../assets/artikel/diagram-03-astro-57-dampak.png)
 
-Menurut catatan rilis di repositori resmi, perubahan terbesar ada pada lapisan router untuk output `server`: definisi rute kini memakai satu bentuk objek yang sama untuk GET dan POST, sehingga handler tidak lagi perlu menuliskan ulang konfigurasi per metode. Dokumentasi migrasi v5 di situs Astro mencantumkan perubahan ini sebagai tambahan yang kompatibel ke belakang — API lama tetap jalan, tetapi ditandai sebagai usang.
+## Apa yang berubah pada Astro 5.7.10
 
-Pada sisi integrasi MDX, sejumlah galat build yang muncul saat komponen JSX berisi ekspresi bertingkat sudah diperbaiki. Proyek yang memakai MDX dengan komponen buatan sendiri dianjurkan menaikkan versi `@astrojs/mdx` bersamaan, karena integrasi versi lama mengunci rentang versi Astro yang lebih sempit.
+Berdasarkan catatan rilis resmi di repositori [GitHub withastro/astro](https://github.com/withastro/astro/releases), pembaruan ini berfokus pada dua area teknis utama: penyatuan bentuk definisi rute pada lapisan server dan ketahanan parser MDX.
+
+### Penyatuan konfigurasi router server
+
+Pada versi sebelumnya, proyek yang menggunakan output `server` sering kali harus menulis ulang metadata konfigurasi yang serupa untuk metode `GET`, `POST`, atau handler API lainnya. Astro 5.7 menyederhanakan lapisan router agar satu bentuk objek rute yang seragam dapat dipakai bersama. Menurut dokumentasi migrasi [Astro v5](https://docs.astro.build/en/guides/upgrade-to/v5/), perubahan ini bersifat *backward-compatible*: API lama tetap berfungsi untuk menjaga aplikasi berjalan, namun mulai ditandai sebagai usang (*deprecated*) di editor dan log build.
+
+### Perbaikan build pada integrasi MDX
+
+Di sisi integrasi `@astrojs/mdx`, pengembang sering menemukan kegagalan build ketika komponen JSX yang disematkan di dalam file `.mdx` mengandung ekspresi bertingkat atau prop dinamis yang kompleks. Rilis ini membawa perbaikan pada tahap transformasi AST sehingga ekspresi JSX di dalam dokumen MDX diproses lebih konsisten. Proyek yang memakai MDX aktif dianjurkan menaikkan versi `@astrojs/mdx` bersamaan dengan inti `astro`, sebab integrasi versi lama mengunci rentang *peer dependency* yang lebih sempit.
 
 ## Siapa yang perlu bertindak
 
-Tiga kelompok perlu memeriksa proyeknya:
+Tidak semua proyek memiliki tingkat urgensi yang sama saat menghadapi rilis minor. Tiga kelompok pengguna perlu mengevaluasi langkahnya masing-masing:
 
-1. **Proyek dengan output `server`** — periksa handler kustom dan ganti bentuk definisi rute yang sudah ditandai usang.
-2. **Proyek MDX dengan komponen kompleks** — naikkan `@astrojs/mdx` dan jalankan build ulang untuk menangkap regresi.
-3. **Proyek statis** — tidak ada aksi wajib. Naikkan versi bila ingin perbaikan build MDX, lalu pastikan `npm run build` dan pemeriksaan tipe tetap lulus.
+1. **Proyek dengan output `server` atau adapter SSR** — periksa berkas *endpoint* API dan handler kustom Anda. Ganti bentuk definisi rute yang sudah ditandai usang sebelum jadwal rilis mayor berikutnya tiba agar proses migrasi di masa depan tetap ringan.
+2. **Proyek MDX dengan komponen interaktif kompleks** — naikkan versi `@astrojs/mdx` sesuai panduan resmi [integrasi MDX Astro](https://docs.astro.build/en/guides/integrations-guide/mdx/), lalu jalankan build produksi penuh untuk menangkap potensi regresi pada tata letak artikel.
+3. **Proyek statis murni (`output: 'static'`)** — tidak ada aksi wajib yang mendesak. Anda dapat memperbarui versi bila ingin menikmati perbaikan stabilitas build MDX, lalu memastikan `npm run build` dan pemeriksaan tipe tetap lulus bersih.
 
-## Cara memverifikasi pembaruan
+## Langkah verifikasi sebelum men-deploy
 
-Jalankan `npm view astro version` untuk memastikan versi yang terpasang di registri, lalu periksa `package-lock.json` setelah `npm install`. Untuk keamanan, jalankan `npm run build` dan `npm run check` sebelum men-deploy. Rilis minor seperti ini jarang memecahkan situs statis, tetapi pemeriksaan tipe sering menangkap API usang yang tidak terlihat saat build.
+Pembaruan dependensi pada proyek statis jarang merusak tampilan, tetapi perubahan kecil pada tipe internal sering kali baru terdeteksi saat pemeriksaan statis dijalankan. Ikuti urutan verifikasi berikut sebelum mendorong perubahan ke cabang produksi:
 
-## Konteks
+```bash
+# 1. Periksa versi terbaru di registri npm
+npm view astro version
 
-Astro merilis versi minor secara berkala dan menandai perubahan yang memutus kompatibilitas hanya pada versi mayor. Karena itu, catatan rilis minor lebih banyak berisi perbaikan dan tambahan daripada migrasi besar. Kebijakan ini yang membuat blog statis dengan Content Collections jarang perlu disentuh ulang saat memperbarui dependensi.
+# 2. Pasang pembaruan astro dan integrasi MDX secara bersamaan
+npm install astro@^5.7.10 @astrojs/mdx
 
-Untuk alur pemasangan koleksi konten yang masih relevan setelah pembaruan ini, lihat [Cara Memasang Astro Content Collections dari Nol](/artikel/2026-12-01-astro-content-collections/).
+# 3. Jalankan pemeriksaan tipe dan build penuh (termasuk pengindeksan pencarian)
+npm run check && npm run build
+```
+
+Setelah build selesai, periksa perubahan pada `package-lock.json` agar tidak ada dependensi turunan yang tertahan di versi lama akibat konflik *cache* npm. Bila situs Anda memakai pengindeks pencarian pasca-build seperti Pagefind, pastikan jumlah halaman HTML yang diindeks di folder `dist/` tetap sama seperti sebelum pembaruan.
+
+## Konteks kebijakan rilis Astro
+
+Astro merilis pembaruan minor secara berkala dan menahan perubahan yang memutus kompatibilitas (*breaking changes*) hanya untuk rilis mayor. Kebijakan semantik ini membuat catatan rilis minor lebih banyak berisi penyempurnaan ergonomi pengembang dan perbaikan *edge case* ketimbang migrasi besar. Konsistensi inilah yang membuat situs berbasis Content Collections dan berkas Markdown lokal jarang perlu disentuh ulang saat menjaga dependensi tetap mutakhir.
+
+Untuk panduan lengkap menyusun koleksi artikel tervalidasi yang tetap kompatibel setelah pembaruan ini, baca [Cara Memasang Astro Content Collections dari Nol](/artikel/2026-12-01-astro-content-collections/).

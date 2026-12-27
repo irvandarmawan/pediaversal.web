@@ -3,6 +3,7 @@
 // docs/03-desain.md §6: "Bukan kotak. Baris dipisah hairline (atas + bawah), padding vertikal --s5."
 // Metadata memakai JetBrains Mono: rubrik, tanggal, waktu baca.
 // Nomor/tanggal di kolom kiri mono, judul + deskripsi di kanan; di mobile bertumpuk (§5).
+import { Image } from 'astro:assets';
 import { formatHari, formatBulanTahun, keIso, formatTanggal } from '../lib/tanggal';
 import { labelRubrik } from '../config/rubrik';
 import { hitungKata, hitungMenitBaca } from '../lib/teks';
@@ -18,13 +19,13 @@ interface Props {
 }
 
 const { artikel, varian = 'baris', tingkatJudul = 2 } = Astro.props;
-const { judul, deskripsi, tanggalTerbit, rubrik, tag } = artikel.data;
+const { judul, deskripsi, tanggalTerbit, rubrik, tag, sampul, sampulAlt } = artikel.data;
 const href = urlArtikel(artikel.id);
 const menit = hitungMenitBaca(hitungKata(artikel.body ?? ''));
 const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
 ---
 
-<article class:list={['kartu', `kartu--${varian}`]}>
+<article class:list={['kartu', `kartu--${varian}`, { 'kartu--bergambar': !!sampul && varian === 'baris' }]}>
   <div class="kartu-tanggal" aria-hidden="true">
     <span class="hari">{formatHari(tanggalTerbit)}</span>
     <span class="bulan">{formatBulanTahun(tanggalTerbit)}</span>
@@ -49,6 +50,21 @@ const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
       {tag.map((t) => <li><a href={urlTag(t)}>#{t}</a></li>)}
     </ul>
   </div>
+
+  {
+    sampul && varian === 'baris' && (
+      <a class="kartu-thumb" href={href} tabindex="-1" aria-hidden="true">
+        <Image
+          src={sampul}
+          alt={sampulAlt ?? judul}
+          width={240}
+          height={135}
+          loading="lazy"
+          decoding="async"
+        />
+      </a>
+    )
+  }
 </article>
 
 <style>
@@ -170,10 +186,48 @@ const Judul = `h${tingkatJudul}` as 'h2' | 'h3';
     display: none;
   }
 
+  .kartu--bergambar {
+    grid-template-columns: 76px minmax(0, 1fr) 220px;
+    align-items: start;
+  }
+
+  .kartu-thumb {
+    display: block;
+    border: var(--garis);
+    background-color: var(--dasar);
+    overflow: hidden;
+  }
+
+  .kartu-thumb img {
+    width: 100%;
+    height: auto;
+    aspect-ratio: 16 / 9;
+    object-fit: cover;
+    display: block;
+  }
+
+  @media (max-width: 760px) {
+    .kartu--bergambar {
+      grid-template-columns: 76px minmax(0, 1fr);
+    }
+
+    .kartu-thumb {
+      grid-column: 2;
+      max-width: 280px;
+    }
+  }
+
   @media (max-width: 600px) {
-    .kartu {
+    .kartu,
+    .kartu--bergambar {
       grid-template-columns: minmax(0, 1fr);
       gap: var(--s2);
+    }
+
+    .kartu-thumb {
+      grid-column: 1;
+      max-width: 100%;
+      margin-top: var(--s2);
     }
 
     .kartu-tanggal {

@@ -3,6 +3,7 @@
 // Struktur: docs/04-seo-dan-ai.md §3. Grid dua kolom: isi 68ch kiri, metadata 220px kanan
 // dipisah hairline vertikal (docs/03-desain.md §5).
 import { render } from 'astro:content';
+import { Image } from 'astro:assets';
 import Base from '../../layouts/Base.astro';
 import DaftarIsi from '../../components/DaftarIsi.astro';
 import PenandaRubrik from '../../components/PenandaRubrik.astro';
@@ -65,6 +66,7 @@ const adaPerubahan =
   tipe="article"
   artikel={artikel}
   remah={remah}
+  gambar={data.sampul?.src ?? SITE.ogGambar}
   gambarAlt={data.sampulAlt ?? SITE.ogGambarAlt}
 >
   <div class="progres-baca" aria-hidden="true"></div>
@@ -131,6 +133,21 @@ const adaPerubahan =
 
       <div class="artikel-grid">
         <div class="artikel-utama" data-pagefind-body>
+          {
+            data.sampul && (
+              <figure class="artikel-sampul">
+                <Image
+                  src={data.sampul}
+                  alt={data.sampulAlt ?? data.judul}
+                  width={1200}
+                  height={675}
+                  loading="eager"
+                  decoding="async"
+                />
+                {data.sampulAlt && <figcaption class="mono">{data.sampulAlt}</figcaption>}
+              </figure>
+            )
+          }
           <DaftarIsi headings={headings} judul="Isi artikel" class="toc-atas" />
 
           <div class="prose">
@@ -570,6 +587,26 @@ const adaPerubahan =
 
   .artikel-utama {
     min-width: 0;
+  }
+
+  .artikel-sampul {
+    margin: 0 0 var(--s6);
+    border: var(--garis);
+    background-color: var(--dasar);
+  }
+
+  .artikel-sampul img {
+    width: 100%;
+    height: auto;
+    display: block;
+  }
+
+  .artikel-sampul figcaption {
+    padding: var(--s2) var(--s3);
+    border-top: var(--garis);
+    font-size: var(--t-label);
+    color: var(--abu);
+    background-color: var(--permukaan);
   }
 
   .artikel-meta {

@@ -2,11 +2,13 @@
 judul: Cara Memasang Astro Content Collections dari Nol
 deskripsi: Langkah memasang koleksi artikel bervalidasi Zod di Astro 5, dari membuat folder sampai halaman artikel pertama tampil.
 tanggalTerbit: 2026-12-01
-tanggalPerbarui: 2026-12-03
-catatanPerubahan: Menambah bagian penanganan gambar sampul dan pemeriksaan tipe dengan astro check.
+tanggalPerbarui: 2026-12-27
+catatanPerubahan: Menambah diagram alur validasi, pembahasan optimasi gambar sampul, dan contoh pola query produksi.
 rubrik: tutorial
 tag: [astro, content-collections, zod]
 penulis: Pediaversal
+sampul: ../../assets/artikel/sampul-01-astro-collections.png
+sampulAlt: Sampul editorial Cara Memasang Astro Content Collections dari Nol dengan tiga tahap loader, validasi Zod, dan render statis.
 sumber:
   - tautan: https://docs.astro.build/en/guides/content-collections/
     label: Astro Docs — Content Collections
@@ -14,23 +16,25 @@ sumber:
     label: Astro Docs — Defining the Collection Schema
   - tautan: https://zod.dev/
     label: Zod — dokumentasi resmi
-bantuanAI: false
+bantuanAI: true
 unggulan: true
 ---
 
-Content Collections adalah cara Astro membaca sekumpulan file Markdown atau MDX sebagai data yang tervalidasi. Setiap artikel diperiksa terhadap skema Zod saat build. Salah tulis nama rubrik atau lupa tanggal terbit membuat build gagal, bukan menghasilkan halaman kosong. Panduan ini menulis ulang alur dari dokumentasi resmi Astro ke dalam proyek nyata, dengan hasil yang bisa langsung dibuka di peramban.
+Content Collections adalah cara Astro membaca sekumpulan file Markdown atau MDX sebagai data yang tervalidasi. Setiap artikel diperiksa terhadap skema Zod saat build. Salah tulis nama rubrik, format tanggal yang keliru, atau lupa mengisi teks alternatif gambar sampul membuat proses build langsung berhenti, bukan menghasilkan halaman kosong atau HTML cacat di produksi. Panduan ini membedah alur lengkap dari dokumentasi resmi Astro ke dalam struktur proyek nyata yang tahan kesalahan editorial.
 
-Prasyarat: Node.js 20 atau lebih baru, npm, dan proyek Astro 5 dengan integrasi MDX. Perintah `astro add mdx` memasang integrasi tersebut bila belum ada.
+Prasyarat utama: Node.js 20 atau lebih baru, `npm`, dan proyek Astro 5 dengan integrasi MDX (`npx astro add mdx`). Pada Astro 5, mekanisme koleksi konten berdiri di atas Content Layer API yang lebih cepat saat memindai ratusan hingga ribuan berkas sekaligus.
+
+![Diagram alur validasi Content Collections di Astro 5 dari berkas MDX hingga HTML tervalidasi](../../assets/artikel/diagram-01-astro-collections.png)
 
 ## Menyiapkan folder dan loader
 
-### Membuat folder konten
+### Membuat folder konten yang terstruktur
 
-Buat folder `src/content/artikel/`. Nama folder ini dipakai loader `glob`, bukan konvensi tersembunyi. Semua file `.md` dan `.mdx` di dalamnya menjadi entri koleksi, termasuk subfolder bila ada.
+Buat folder `src/content/artikel/`. Di Astro 5, lokasi folder konten tidak lagi dikunci secara implisit di bawah `src/content/` seperti pada Astro 4. Nama folder ditentukan secara eksplisit lewat konfigurasi `loader: glob(...)` di berkas konfigurasi root `src/content.config.ts`. Semua file `.md` dan `.mdx` di dalamnya menjadi entri koleksi, termasuk subfolder bila Anda ingin mengelompokkan artikel per tahun atau per seri.
 
-### Mendefinisikan koleksi
+### Mendefinisikan koleksi dan skema Zod
 
-Buat file `src/content.config.ts` dengan `defineCollection` dan loader `glob`:
+Buat file `src/content.config.ts` dengan `defineCollection` dan loader `glob`. Di sini kita memakai helper `({ image })` pada fungsi `schema` agar Astro dapat memvalidasi sekaligus mengoptimalkan gambar lokal yang direferensikan di frontmatter:
 
 ```ts
 import { defineCollection, z } from 'astro:content';
@@ -39,38 +43,56 @@ import { glob } from 'astro/loaders';
 export const collections = {
   artikel: defineCollection({
     loader: glob({ pattern: '**/*.{md,mdx}', base: './src/content/artikel' }),
-    schema: z.object({
-      judul: z.string().max(70),
-      deskripsi: z.string().min(50).max(160),
-      tanggalTerbit: z.coerce.date(),
-      rubrik: z.enum(['berita', 'tutorial', 'catatan', 'ulasan']),
-      tag: z.array(z.string()).min(1).max(5),
-    }),
+    schema: ({ image }) =>
+      z
+        .object({
+          judul: z.string().min(10).max(70),
+          deskripsi: z.string().min(50).max(160),
+          tanggalTerbit: z.coerce.date(),
+          tanggalPerbarui: z.coerce.date().optional(),
+          rubrik: z.enum(['berita', 'tutorial', 'catatan', 'ulasan']),
+          tag: z.array(z.string().regex(/^[a-z0-9-]+$/)).min(1).max(5),
+          sampul: image().optional(),
+          sampulAlt: z.string().optional(),
+          draf: z.boolean().default(false),
+        })
+        .refine((d) => !d.sampul || !!d.sampulAlt, {
+          message: 'sampulAlt wajib diisi bila sampul disertakan',
+        }),
   }),
 };
 ```
 
-Hasil yang diharapkan: menjalankan `astro sync` tidak menampilkan galat, dan `src/content.config.ts` dikenali sebagai sumber tipe untuk `astro:content`.
+Perhatikan tiga detail penting pada skema di atas:
+1. **`z.coerce.date()`** mengonversi string tanggal YAML (`2026-12-01`) menjadi objek `Date` JavaScript secara otomatis.
+2. **Validasi panjang string** pada `judul` (maksimal 70 karakter) dan `deskripsi` (50–160 karakter) menjaga judul halaman serta *meta description* tidak terpotong oleh mesin pencari.
+3. **Aturan `.refine()`** memastikan tidak ada gambar sampul yang lolos tanpa teks alternatif (`sampulAlt`) demi aksesibilitas pembaca layar.
 
-## Menulis artikel pertama
+Hasil yang diharapkan: menjalankan `npx astro sync` tidak menampilkan galat, dan `src/content.config.ts` otomatis menghasilkan tipe TypeScript untuk modul virtual `astro:content`.
 
-Nama file menentukan id dan slug artikel. Konvensi yang dipakai di sini: `YYYY-MM-DD-slug.mdx`, misalnya `2026-12-01-astro-content-collections.mdx`. Isi frontmatter sesuai field skema, lalu tulis badan artikel di bawahnya.
+## Menulis artikel pertama dan konvensi slug
 
-### Menjalankan pemeriksaan tipe
+Nama file menentukan `id` sekaligus bagian akhir URL (*slug*) artikel. Konvensi yang rapi untuk blog editorial adalah `YYYY-MM-DD-slug-pendek.mdx`, misalnya `2026-12-01-astro-content-collections.mdx`. Pola ini membuat daftar file di editor dan sistem berkas selalu terurut kronologis tanpa bergantung pada tanggal modifikasi sistem operasi.
 
-`astro check` memvalidasi TypeScript dan file `.astro`. Jalankan setelah menambah koleksi supaya `CollectionEntry<'artikel'>` terbaca di editor dan di pipeline build.
+### Menjalankan pemeriksaan tipe sebelum build
 
-## Merender halaman artikel
+Perintah `npx astro check` memvalidasi berkas TypeScript sekaligus ekspresi di dalam komponen `.astro`. Biasakan menjalankan perintah ini setiap kali menambah field baru pada skema agar tipe `CollectionEntry<'artikel'>` tetap sinkron di seluruh komponen kartu, layout, dan halaman arsip.
 
-Rute dinamis `src/pages/artikel/[slug].astro` memakai `getStaticPaths()` untuk membuat satu halaman per entri. Di Astro 5, konten dirender lewat fungsi `render()` dari `astro:content` — bukan properti `entry.render()` seperti versi sebelumnya:
+## Merender halaman artikel dan daftar isi
+
+Rute dinamis `src/pages/artikel/[slug].astro` memakai `getStaticPaths()` untuk mencetak satu halaman statis per entri. Di Astro 5, konten MDX dirender lewat fungsi `render()` yang diimpor dari `astro:content` — bukan metode `entry.render()` seperti pada Astro 4:
 
 ```astro
 ---
 import { getCollection, render } from 'astro:content';
+import { Image } from 'astro:assets';
 
 export async function getStaticPaths() {
-  const artikel = await getCollection('artikel');
-  return artikel.map((entri) => ({ params: { slug: entri.id }, props: { entri } }));
+  const artikel = await getCollection('artikel', ({ data }) => data.draf !== true);
+  return artikel.map((entri) => ({
+    params: { slug: entri.id },
+    props: { entri },
+  }));
 }
 
 const { entri } = Astro.props;
@@ -79,27 +101,45 @@ const { Content, headings } = await render(entri);
 
 <article>
   <h1>{entri.data.judul}</h1>
+  {entri.data.sampul && (
+    <Image src={entri.data.sampul} alt={entri.data.sampulAlt ?? entri.data.judul} />
+  )}
   <Content />
 </article>
 ```
 
-Nilai `headings` berisi daftar judul bagian (`depth`, `slug`, `text`). Daftar itu cukup untuk membangun daftar isi otomatis tanpa plugin tambahan.
+Properti `headings` berisi daftar judul bagian (`depth`, `slug`, `text`) yang diekstrak langsung dari dokumen MDX. Data ini cukup untuk membangun komponen daftar isi (*table of contents*) otomatis tanpa perlu memasang plugin Remark atau Rehype tambahan.
+
+## Menyiapkan satu pintu query di `src/lib/artikel.ts`
+
+Kesalahan umum pada proyek Astro yang mulai membesar adalah memanggil `getCollection('artikel')` secara terpisah di beranda, halaman arsip, RSS feed, sitemap, dan `llms.txt`. Jika suatu hari Anda menambah aturan penyaringan — misalnya menyembunyikan artikel bertanda `draf: true` — lupa menyaring satu tempat saja sudah cukup membocorkan artikel draf ke publik.
+
+Solusinya adalah membungkus seluruh query di satu modul helper (misalnya `src/lib/artikel.ts`) yang menyediakan fungsi `daftarArtikel()`, `artikelTerbaru()`, dan `perRubrik()`. Semua halaman hanya boleh membaca koleksi lewat modul tersebut.
 
 ## Kesalahan yang sering terjadi
 
 | Gejala | Sebab | Perbaikan |
 | :--- | :--- | :--- |
-| Build gagal "invalid_enum_value" | Nama rubrik di frontmatter tidak ada di enum | Samakan dengan daftar rubrik di skema |
-| Artikel tidak muncul | File berada di luar `base` loader | Pindahkan ke `src/content/artikel/` |
+| Build gagal `invalid_enum_value` | Nama rubrik di frontmatter tidak ada di enum | Samakan dengan daftar rubrik di skema |
+| Artikel tidak muncul di daftar | File berada di luar folder `base` loader | Pindahkan ke `src/content/artikel/` |
 | `render is not a function` | Memakai `entri.render()` gaya Astro 4 | Impor `render` dari `astro:content` |
-| Tanggal bergeser sehari | Zona waktu server berbeda | Tampilkan tanggal dari komponen UTC, bukan `toLocaleDateString()` |
+| Tanggal bergeser mundur sehari | Zona waktu lokal server berbeda dengan UTC | Format tanggal memakai metode UTC (`getUTCFullYear()`, dll.) |
+| Gambar sampul gagal validasi | Path relatif gambar salah atau tidak ditemukan | Pastikan path relatif dari file `.mdx` ke folder aset benar |
 
-## Menangani gambar sampul
+## Menangani gambar sampul dan gambar inline
 
-Skema menerima helper `image()` untuk gambar yang berada di dalam folder artikel. Satu gambar sampul cukup diletakkan di samping file `.mdx`, lalu ditulis sebagai nama file pada frontmatter. Tambahkan aturan `.refine()` agar field `sampulAlt` wajib terisi: gambar tanpa teks alternatif gagal aksesibilitas, jadi lebih baik ditolak saat build.
+Dengan helper `image()`, Astro memproses gambar lokal saat build untuk mendapatkan dimensi asli (`width` dan `height`) secara otomatis, mencegah pergeseran tata letak (*Cumulative Layout Shift*), serta menghasilkan format gambar yang teroptimasi.
 
-## Memeriksa hasil
+Untuk gambar di dalam badan artikel MDX, cukup gunakan sintaks Markdown standar dengan path relatif menuju folder aset:
 
-Jalankan `npm run build`. Folder `dist/` harus memuat `dist/artikel/<slug>/index.html` untuk setiap entri non-draf. Buka file itu atau jalankan `npm run preview` untuk memastikan isi, judul, dan daftar isi tampil. Bila satu artikel hilang, periksa dulu `draf: true` pada frontmatter sebelum mencurigai loader.
+```markdown
+![Penjelasan singkat diagram](../../assets/artikel/diagram-01-astro-collections.png)
+```
 
-Panduan lanjutan yang relevan: [Apa Itu Content Layer di Astro dan Kapan Dipakai](/artikel/2026-12-05-content-layer-astro/) menjelaskan lapisan yang bekerja di balik loader `glob`.
+Astro akan mengenali path aset lokal tersebut secara otomatis selama gambar berada di dalam `src/` (bukan `public/`). Gambar yang diletakkan di `public/` tidak diproses oleh pipeline optimasi dan tidak menyisipkan atribut dimensi secara otomatis.
+
+## Memeriksa hasil build
+
+Jalankan `npm run build`. Direktori `dist/` harus memuat berkas `dist/artikel/<slug>/index.html` untuk setiap entri non-draf beserta aset gambar terproses di `dist/_astro/`. Buka hasil build dengan `npm run preview` untuk memverifikasi isi artikel, gambar sampul, daftar isi, dan tautan antarhalaman. Jika sebuah artikel tidak muncul setelah build, periksa dulu status `draf: true` di frontmatter sebelum mencurigai konfigurasi loader.
+
+Panduan lanjutan yang relevan: [Apa Itu Content Layer di Astro dan Kapan Dipakai](/artikel/2026-12-05-content-layer-astro/) menjelaskan arsitektur lapisan data yang bekerja di balik loader `glob`.
