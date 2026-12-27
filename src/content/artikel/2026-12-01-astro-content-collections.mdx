@@ -80,7 +80,7 @@ Perintah `npx astro check` memvalidasi berkas TypeScript sekaligus ekspresi di d
 
 ## Merender halaman artikel dan daftar isi
 
-Rute dinamis `src/pages/artikel/[slug].astro` memakai `getStaticPaths()` untuk mencetak satu halaman statis per entri. Di Astro 5, konten MDX dirender lewat fungsi `render()` yang diimpor dari `astro:content` — bukan metode `entry.render()` seperti pada Astro 4:
+Rute dinamis `src/pages/artikel/[slug].astro` memakai `getStaticPaths()` untuk mencetak satu halaman statis per entri. Di Astro 5, konten MDX dirender lewat fungsi `render()` yang diimpor dari `astro:content`, bukan metode `entry.render()` seperti pada Astro 4:
 
 ```astro
 ---
@@ -112,7 +112,7 @@ Properti `headings` berisi daftar judul bagian (`depth`, `slug`, `text`) yang di
 
 ## Menyiapkan satu pintu query di `src/lib/artikel.ts`
 
-Kesalahan umum pada proyek Astro yang mulai membesar adalah memanggil `getCollection('artikel')` secara terpisah di beranda, halaman arsip, RSS feed, sitemap, dan `llms.txt`. Jika suatu hari Anda menambah aturan penyaringan — misalnya menyembunyikan artikel bertanda `draf: true` — lupa menyaring satu tempat saja sudah cukup membocorkan artikel draf ke publik.
+Kesalahan umum pada proyek Astro yang mulai membesar adalah memanggil `getCollection('artikel')` secara terpisah di beranda, halaman arsip, RSS feed, sitemap, dan `llms.txt`. Jika suatu hari Anda menambah aturan penyaringan (misalnya menyembunyikan artikel bertanda `draf: true`), lupa menyaring satu tempat saja sudah cukup membocorkan artikel draf ke publik.
 
 Solusinya adalah membungkus seluruh query di satu modul helper (misalnya `src/lib/artikel.ts`) yang menyediakan fungsi `daftarArtikel()`, `artikelTerbaru()`, dan `perRubrik()`. Semua halaman hanya boleh membaca koleksi lewat modul tersebut.
 

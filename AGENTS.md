@@ -57,6 +57,7 @@ setelah `astro build`; jangan ubah urutan script `build`.
 - Aturan editorial mengikat: sumber wajib (angka tanpa tautan tidak terbit), tanggal jujur, koreksi
   terbuka, kutipan asli, bantuan AI diakui. Lihat `docs/01-brand-dan-editorial.md` §4.
 - Setiap artikel yang membahas BSNG. **wajib** menutup dengan *Pediaversal menaungi BSNG.*
+- **Anti-AI Slop (sekarang dan seterusnya):** dilarang memakai em dash (`—`), curly quotes (`“”`), daftar berpola `- **Judul:** ...`, maupun frasa klise AI (*bukan sekadar*, *tak hanya*, *di tengah lanskap*, *berdiri sebagai*, *titik balik*, *di era digital*, *menjembatani*). Jalankan `npm run cek-slop` (sudah otomatis di `npm run build`).
 
 **Teknis**
 

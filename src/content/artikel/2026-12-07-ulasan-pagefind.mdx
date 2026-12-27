@@ -17,7 +17,7 @@ sumber:
 bantuanAI: true
 ---
 
-Pagefind adalah pustaka pencarian statis yang membangun indeks langsung dari berkas HTML hasil akhir build, lalu memuat potongan indeks biner sesuai kebutuhan saat pengguna mengetik di peramban. Pada pengujian di situs ini — yang mencakup puluhan halaman HTML dengan sepuluh artikel terbit — proses pengindeksan pasca-build berjalan dalam hitungan puluhan milidetik setelah `astro build` selesai, dan halaman pencarian `/cari/` mampu menampilkan hasil instan tanpa satu pun permintaan ke server backend atau database pencarian eksternal.
+Pagefind adalah pustaka pencarian statis yang membangun indeks langsung dari berkas HTML hasil akhir build, lalu memuat potongan indeks biner sesuai kebutuhan saat pengguna mengetik di peramban. Pada pengujian di situs ini (yang mencakup puluhan halaman HTML dengan sepuluh artikel terbit), proses pengindeksan pasca-build berjalan dalam hitungan puluhan milidetik setelah `astro build` selesai, dan halaman pencarian `/cari/` mampu menampilkan hasil instan tanpa satu pun permintaan ke server backend atau database pencarian eksternal.
 
 ![Diagram mekanisme indeks statis Pagefind setelah proses Astro build selesai](../../assets/artikel/diagram-05-pagefind-alur.png)
 
@@ -59,7 +59,7 @@ Pada mode pengembangan (`npm run dev`), Astro merender halaman secara dinamis di
 
 ### Kustomisasi UI bawaan membutuhkan penimpaan CSS
 
-Pagefind UI menyediakan sejumlah variabel CSS (`--pagefind-ui-border-radius`, `--pagefind-ui-primary`, `--pagefind-ui-font`). Namun untuk situs dengan aturan visual yang ketat — seperti sudut `0px` di seluruh tombol dan kotak input, tanpa bayangan, serta garis pemisah `1px` — beberapa deklarasi bawaan pada panel filter dan kartu hasil tetap perlu ditimpa secara eksplisit di stylesheet komponen.
+Pagefind UI menyediakan sejumlah variabel CSS (`--pagefind-ui-border-radius`, `--pagefind-ui-primary`, `--pagefind-ui-font`). Namun untuk situs dengan aturan visual yang ketat (seperti sudut `0px` di seluruh tombol dan kotak input, tanpa bayangan, serta garis pemisah `1px`), beberapa deklarasi bawaan pada panel filter dan kartu hasil tetap perlu ditimpa secara eksplisit di stylesheet komponen.
 
 ## Kesimpulan
 

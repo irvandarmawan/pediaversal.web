@@ -44,7 +44,7 @@ export const SITE = {
 
   /** Gambar OG default `[BELUM FINAL]` — docs/00-brief.md §7 butir 4. */
   ogGambar: '/og-default.png',
-  ogGambarAlt: 'Pediaversal — blog berita, tutorial, catatan, dan ulasan berbahasa Indonesia.',
+  ogGambarAlt: 'Pediaversal: blog berita, tutorial, catatan, dan ulasan berbahasa Indonesia.',
 
   /** Favicon `[BELUM FINAL]` — docs/00-brief.md §7 butir 4. */
   favicon: '/favicon.svg',

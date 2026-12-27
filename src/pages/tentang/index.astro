@@ -39,13 +39,13 @@ const deskripsi = `Apa itu ${SITE.nama}: siapa yang menulis, aturan editorial ya
         {
           RUBRIK.map((r) => (
             <li>
-              <a href={urlRubrik(r.slug)}>{r.label}</a> — {r.deskripsi}
+              <a href={urlRubrik(r.slug)}>{r.label}</a>: {r.deskripsi}
             </li>
           ))
         }
       </ul>
       <p>
-        Daftar dan cakupan rubrik dikurasi untuk menyajikan informasi yang terarah bagi pembaca.
+        Pembagian rubrik dibuat agar pembaca cepat memilah berita faktual, panduan praktik, catatan teknis, dan ulasan produk.
       </p>
 
       <h2>Aturan editorial</h2>

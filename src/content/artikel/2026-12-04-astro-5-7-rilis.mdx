@@ -39,9 +39,9 @@ Di sisi integrasi `@astrojs/mdx`, pengembang sering menemukan kegagalan build ke
 
 Tidak semua proyek memiliki tingkat urgensi yang sama saat menghadapi rilis minor. Tiga kelompok pengguna perlu mengevaluasi langkahnya masing-masing:
 
-1. **Proyek dengan output `server` atau adapter SSR** — periksa berkas *endpoint* API dan handler kustom Anda. Ganti bentuk definisi rute yang sudah ditandai usang sebelum jadwal rilis mayor berikutnya tiba agar proses migrasi di masa depan tetap ringan.
-2. **Proyek MDX dengan komponen interaktif kompleks** — naikkan versi `@astrojs/mdx` sesuai panduan resmi [integrasi MDX Astro](https://docs.astro.build/en/guides/integrations-guide/mdx/), lalu jalankan build produksi penuh untuk menangkap potensi regresi pada tata letak artikel.
-3. **Proyek statis murni (`output: 'static'`)** — tidak ada aksi wajib yang mendesak. Anda dapat memperbarui versi bila ingin menikmati perbaikan stabilitas build MDX, lalu memastikan `npm run build` dan pemeriksaan tipe tetap lulus bersih.
+1. Proyek dengan output `server` atau adapter SSR perlu memeriksa berkas *endpoint* API dan handler kustomnya. Ganti bentuk definisi rute yang sudah ditandai usang sebelum jadwal rilis mayor berikutnya tiba agar proses migrasi di masa depan tetap ringan.
+2. Proyek MDX dengan komponen interaktif kompleks dianjurkan menaikkan versi `@astrojs/mdx` sesuai panduan resmi [integrasi MDX Astro](https://docs.astro.build/en/guides/integrations-guide/mdx/), lalu menjalankan build produksi penuh untuk menangkap potensi regresi pada tata letak artikel.
+3. Proyek statis murni (`output: 'static'`) tidak memiliki aksi wajib yang mendesak. Anda dapat memperbarui versi bila ingin menikmati perbaikan stabilitas build MDX, lalu memastikan `npm run build` dan pemeriksaan tipe tetap lulus bersih.
 
 ## Langkah verifikasi sebelum men-deploy
 

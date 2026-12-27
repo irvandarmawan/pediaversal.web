@@ -5,8 +5,11 @@
   "private": true,
   "scripts": {
     "dev": "astro dev",
-    "build": "astro build && npx pagefind --site dist",
+    "start": "astro dev",
+    "cek-slop": "node scripts/cek-slop.mjs",
+    "build": "node scripts/cek-slop.mjs && astro build && npx pagefind --site dist",
     "preview": "astro preview",
+    "astro": "astro",
     "check": "astro check",
     "deploy": "npx wrangler deploy",
     "preview:cf": "npx wrangler dev"

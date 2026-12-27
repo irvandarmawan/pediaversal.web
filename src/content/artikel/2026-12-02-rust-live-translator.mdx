@@ -24,7 +24,7 @@ bantuanAI: true
 unggulan: true
 ---
 
-Sebagian besar alat *live subtitle* dan penerjemah suara bergantung pada API cloud. Konsekuensinya jelas: pengguna membutuhkan koneksi internet stabil, menghadapi latensi jaringan yang fluktuatif, menanggung biaya kuota per menit, serta mengirim audio percakapan sensitif ke server pihak ketiga. **Rust Live Translator** mengambil pendekatan berbeda dengan menjalankan seluruh rantai pemrosesan — penangkapan audio, *resampling*, deteksi suara, *speech-to-text* (STT), hingga terjemahan — secara lokal di perangkat tanpa satu pun *dependency* klien HTTP (`reqwest` maupun `tokio`).
+Sebagian besar alat *live subtitle* dan penerjemah suara bergantung pada API cloud. Konsekuensinya jelas: pengguna membutuhkan koneksi internet stabil, menghadapi latensi jaringan yang fluktuatif, menanggung biaya kuota per menit, serta mengirim audio percakapan sensitif ke server pihak ketiga. **Rust Live Translator** mengambil pendekatan berbeda dengan menjalankan seluruh rantai pemrosesan (penangkapan audio, *resampling*, deteksi suara, *speech-to-text* (STT), hingga terjemahan) secara lokal di perangkat tanpa satu pun *dependency* klien HTTP (`reqwest` maupun `tokio`).
 
 Artikel ini membedah arsitektur Cargo workspace, alur *pipeline* tiga *worker thread* berbasis *bounded channel*, strategi *backpressure* agar subtitle tidak tertinggal dari audio, serta pilihan model AI terkuantisasi yang berjalan mulus di PC desktop maupun ponsel Android.
 
@@ -40,11 +40,11 @@ Dengan menjalankan model inferensi secara lokal di CPU atau GPU Vulkan, aplikasi
 
 Proyek disusun sebagai Cargo workspace (`resolver = "2"`) agar logika pemrosesan sinyal dan orkestrasi AI terpisah bersih dari lapisan antarmuka tiap sistem operasi:
 
-- `crates/core-engine/` — mesin inti lintas platform yang menangani *ring buffer* audio, *resampler*, VAD, *trait* STT, *trait* penerjemah, serta orkestrasi *pipeline*.
-- `crates/desktop-win/` — target binary Windows (`x86_64`) untuk menangkap audio sistem (*WASAPI loopback*) dan menampilkan *overlay* transparan di atas jendela video atau rapat.
-- `crates/android-ffi/` — *library* `cdylib` (`.so`) dengan *binding* Kotlin melalui UniFFI `0.28` dan `cargo-ndk` untuk target Android `arm64-v8a`.
-- `android/` — proyek Android Studio berbasis Gradle Kotlin DSL yang mengonsumsi pustaka `.so` serta mengelola layanan latar depan penangkapan audio.
-- `models/` — direktori lokal untuk menyimpan bobot model `.bin` dan `.onnx` (diabaikan oleh Git agar ukuran repositori tetap ringan).
+- `crates/core-engine/`: mesin inti lintas platform yang menangani *ring buffer* audio, *resampler*, VAD, *trait* STT, *trait* penerjemah, serta orkestrasi *pipeline*.
+- `crates/desktop-win/`: target binary Windows (`x86_64`) untuk menangkap audio sistem (*WASAPI loopback*) dan menampilkan *overlay* transparan di atas jendela video atau rapat.
+- `crates/android-ffi/`: *library* `cdylib` (`.so`) dengan *binding* Kotlin melalui UniFFI `0.28` dan `cargo-ndk` untuk target Android `arm64-v8a`.
+- `android/`: proyek Android Studio berbasis Gradle Kotlin DSL yang mengonsumsi pustaka `.so` serta mengelola layanan latar depan penangkapan audio.
+- `models/`: direktori lokal untuk menyimpan bobot model `.bin` dan `.onnx` (diabaikan oleh Git agar ukuran repositori tetap ringan).
 
 Pemisahan ini membuat `core-engine` dapat diuji langsung lewat `cargo test` dengan fitur default `mock-ai` dalam hitungan detik, tanpa harus mengunduh bobot model AI berukuran ratusan megabyte terlebih dahulu di lingkungan CI.
 

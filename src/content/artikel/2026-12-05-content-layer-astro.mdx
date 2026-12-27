@@ -18,17 +18,15 @@ bahasBsng: true
 bantuanAI: true
 ---
 
-Content Layer adalah lapisan arsitektur di Astro 5 yang bertugas mengambil konten dari berbagai sumber, menormalkannya menjadi entri ber-ID unik, memvalidasinya terhadap skema Zod, lalu menyerahkannya ke halaman lewat antarmuka tunggal `getCollection()`. Sebelum lapisan ini diperkenalkan, koleksi konten terikat erat pada folder lokal di dalam proyek. Kini sumber data bisa berupa berkas Markdown, API REST/GraphQL, ataupun basis data eksternal, sementara halaman tetap membaca data dengan cara yang persis sama. Bagi blog statis sederhana, lapisan ini terasa seperti detail internal — sampai jumlah sumber konten Anda mulai bertambah.
+Content Layer adalah lapisan arsitektur di Astro 5 yang bertugas mengambil konten dari berbagai sumber, menormalkannya menjadi entri ber-ID unik, memvalidasinya terhadap skema Zod, lalu menyerahkannya ke halaman lewat antarmuka tunggal `getCollection()`. Sebelum lapisan ini diperkenalkan, koleksi konten terikat erat pada folder lokal di dalam proyek. Kini sumber data bisa berupa berkas Markdown, API REST/GraphQL, ataupun basis data eksternal, sementara halaman tetap membaca data dengan cara yang persis sama. Bagi blog statis sederhana, lapisan ini terasa seperti detail internal, setidaknya sampai jumlah sumber konten Anda mulai bertambah.
 
 ![Diagram arsitektur Content Layer Astro yang memisahkan sumber data dari halaman](../../assets/artikel/diagram-04-content-layer.png)
 
 ## Masalah yang diselesaikan oleh Content Layer
 
-Pada Astro 4, koleksi konten hanya mengenal direktori lokal di bawah `src/content/`. Begitu proyek membutuhkan data dari luar repositori — misalnya katalog produk dari headless CMS, daftar rilisan dari API GitHub, atau arsip catatan dari layanan pihak ketiga — pengembang terpaksa menulis fungsi `fetch()` terpisah di dalam setiap halaman `.astro`.
+Pada Astro 4, koleksi konten hanya mengenal direktori lokal di bawah `src/content/`. Begitu proyek membutuhkan data dari luar repositori (misalnya katalog produk dari headless CMS, daftar rilisan dari API GitHub, atau arsip catatan dari layanan pihak ketiga), pengembang terpaksa menulis fungsi `fetch()` terpisah di dalam setiap halaman `.astro`.
 
-Pola ad-hoc tersebut menimbulkan dua masalah serius:
-1. **Validasi tidak merata:** skema Zod hanya menjaga berkas lokal, sementara data dari API luar bisa masuk dengan tipe longgar atau field kosong yang memicu galat saat runtime build.
-2. **Ketergantungan antar-lapisan:** halaman presentasi ikut mengurusi detail autentikasi API, paginasi jaringan, dan transformasi JSON mentah.
+Pola ad-hoc tersebut menimbulkan dua masalah serius. Pertama, validasi menjadi tidak merata karena skema Zod hanya menjaga berkas lokal, sementara data dari API luar bisa masuk dengan tipe longgar atau field kosong yang memicu galat saat runtime build. Kedua, ketergantungan antar-lapisan muncul ketika halaman presentasi ikut mengurusi detail autentikasi API, paginasi jaringan, dan transformasi JSON mentah.
 
 Content Layer memindahkan seluruh urusan pengambilan data tersebut ke satu tempat bernama **loader**. Loader bertugas mengambil data mentah dan menyimpannya ke *data store* lokal Astro; skema Zod bertugas menolak entri yang tidak memenuhi kontrak. Halaman akhir tidak perlu tahu dari mana data tersebut berasal.
 
@@ -40,7 +38,7 @@ Content Layer memindahkan seluruh urusan pengambilan data tersebut ke satu tempa
 | Loader kustom (`load()`) | API HTTP, basis data SQLite/Postgres, RSS | Konten yang diedit di luar repo atau agregasi data berkala | Perlu penanganan error jaringan, *timeout*, dan *digest* perubahan |
 | Loader pihak ketiga | Layanan headless CMS atau platform khusus | Tim editorial non-teknis yang sudah terikat pada CMS tertentu | Bergantung pada pemeliharaan paket pihak ketiga |
 
-Untuk situs seperti Pediaversal — satu repositori, konten berupa berkas `.mdx`, serta riwayat Git sebagai catatan revisi — loader bawaan `glob()` sudah sangat memadai. Menambah lapisan integrasi API di luar kebutuhan nyata hanya menambah titik kegagalan saat build.
+Untuk situs seperti Pediaversal (satu repositori, konten berupa berkas `.mdx`, serta riwayat Git sebagai catatan revisi), loader bawaan `glob()` sudah sangat memadai. Menambah lapisan integrasi API di luar kebutuhan nyata hanya menambah titik kegagalan saat build.
 
 ## Pola dasar loader kustom
 
@@ -83,7 +81,7 @@ Sebaliknya, tahan diri untuk tidak membikin abstraksi loader kustom apabila:
 
 ## Biaya tersembunyi: waktu build dan sidik data
 
-Loader berjalan pada fase build (atau saat server pengembangan dimulai). Artinya, setiap pemanggilan jaringan ke API eksternal secara langsung menambah durasi build dan menciptakan ketergantungan pada ketersediaan server luar. Untuk sumber jarak jauh, mekanisme *caching* berdasarkan sidik data (*digest*) dan penanganan galat yang jelas bukan sekadar pelengkap: build situs statis yang gagal total hanya karena satu permintaan HTTP mengalami *timeout* adalah gangguan operasional yang sangat mahal.
+Loader berjalan pada fase build (atau saat server pengembangan dimulai). Artinya, setiap pemanggilan jaringan ke API eksternal secara langsung menambah durasi build dan menciptakan ketergantungan pada ketersediaan server luar. Untuk sumber jarak jauh, mekanisme *caching* berdasarkan sidik data (*digest*) dan penanganan galat yang jelas menjadi kebutuhan operasional: build situs statis yang gagal total hanya karena satu permintaan HTTP mengalami *timeout* akan menyulitkan alur penerbitan.
 
 Konsekuensi kedua yang sering dilupakan adalah kesegaran data. Astro menyimpan hasil pemindaian loader di direktori cache lokal. Jika data di CMS atau API berubah di luar jadwal build, halaman statis tidak akan ikut berubah sampai build berikutnya dijalankan (misalnya lewat *webhook* CI/CD). Itu adalah perilaku normal situs statis, tetapi harus dipahami oleh tim editorial sejak awal.
 
